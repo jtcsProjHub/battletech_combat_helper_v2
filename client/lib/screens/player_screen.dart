@@ -4,84 +4,74 @@
 
 import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../client_theme.dart';
 import '../player_connection.dart';
 
-class PlayerScreen extends StatelessWidget {
-  const PlayerScreen({
-    super.key,
-    required this.player,
-    required this.connection,
-  });
+class PlayerScreen extends ConsumerWidget {
+  const PlayerScreen({super.key, required this.player});
 
+  /// From 0.
   final int player;
-  final PlayerConnection connection;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final connection = ref.watch(playerConnectionProvider(player));
+    final welcome = connection.welcome;
     return Scaffold(
       body: SafeArea(
-        child: ListenableBuilder(
-          listenable: connection,
-          builder: (context, _) {
-            final welcome = connection.welcome;
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+          children: [
+            Text(
+              (welcome?.skirmishName ?? 'Combat Helper').toUpperCase(),
+              style: eyebrowStyle,
+            ),
+            const SizedBox(height: 4),
+            Text('PLAYER ${player + 1}', style: titleStyle),
+            const SizedBox(height: 16),
+            _Card(
               children: [
-                Text(
-                  (welcome?.skirmishName ?? 'Combat Helper').toUpperCase(),
-                  style: eyebrowStyle,
+                const Text(
+                  'Lance',
+                  style: TextStyle(fontSize: 14, color: ClientColors.textDim),
                 ),
                 const SizedBox(height: 4),
-                Text('PLAYER ${player + 1}', style: titleStyle),
-                const SizedBox(height: 16),
-                _Card(
-                  children: [
-                    const Text(
-                      'Lance',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: ClientColors.textDim,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      welcome == null ? '—' : welcome.lanceName ?? 'No lance',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w500,
-                        color: ClientColors.text,
-                      ),
-                    ),
-                  ],
-                ),
-                _Card(
-                  children: [
-                    _StatusLine(status: connection.status),
-                    const SizedBox(height: 6),
-                    Text(
-                      switch (connection.phase) {
-                        GamePhase.lobby =>
-                          'Waiting for the host to start the game.',
-                        GamePhase.playing => 'The game has started.',
-                        null => '',
-                      },
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: ClientColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Placeholder page. The player controls come later.',
-                  style: TextStyle(fontSize: 13, color: ClientColors.textDim),
+                Text(
+                  welcome == null ? '—' : welcome.lanceName ?? 'No lance',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    color: ClientColors.text,
+                  ),
                 ),
               ],
-            );
-          },
+            ),
+            _Card(
+              children: [
+                _StatusLine(status: connection.status),
+                const SizedBox(height: 6),
+                Text(
+                  switch (connection.phase) {
+                    GamePhase.lobby =>
+                      'Waiting for the host to start the game.',
+                    GamePhase.playing => 'The game has started.',
+                    null => '',
+                  },
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: ClientColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Placeholder page. The player controls come later.',
+              style: TextStyle(fontSize: 13, color: ClientColors.textDim),
+            ),
+          ],
         ),
       ),
     );

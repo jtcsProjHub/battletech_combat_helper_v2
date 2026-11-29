@@ -3,6 +3,7 @@
 // outline per open slot with the BV left to spend.
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_theme.dart';
 import '../bv_rules.dart';
@@ -14,15 +15,15 @@ import 'hud.dart';
 import 'mech_thumbnail.dart';
 import 'pilot_widgets.dart';
 
-class LanceRosterPanel extends StatelessWidget {
+/// Reads and edits the lance through lanceDraftProvider, so it must sit
+/// under LanceEditorScreen's scope.
+class LanceRosterPanel extends ConsumerWidget {
   const LanceRosterPanel({
     super.key,
-    required this.draft,
     required this.selectedId,
     required this.onSelect,
   });
 
-  final LanceDraft draft;
   final String? selectedId;
   final ValueChanged<Mech> onSelect;
 
@@ -34,9 +35,11 @@ class LanceRosterPanel extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
-    final entries = draft.totals.entries;
-    final over = draft.isOverBudget;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final totals = ref.watch(lanceDraftProvider);
+    final draft = ref.read(lanceDraftProvider.notifier);
+    final entries = totals.entries;
+    final over = totals.isOverBudget;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
       children: [
@@ -45,7 +48,7 @@ class LanceRosterPanel extends StatelessWidget {
             const Text('ROSTER', style: _labelStyle),
             const Spacer(),
             Text(
-              '${entries.length} of ${draft.parameters.maxMechs}',
+              '${entries.length} of ${totals.parameters.maxMechs}',
               style: const TextStyle(fontSize: 12, color: AppColors.textDim),
             ),
           ],
@@ -63,21 +66,21 @@ class LanceRosterPanel extends StatelessWidget {
                 context,
                 mech: mech,
                 pilot: pilot,
-                lance: draft.totals,
+                lance: totals,
               );
               if (chosen != null) draft.setPilot(mech.id, chosen);
             },
           ),
           const SizedBox(height: 8),
         ],
-        if (draft.openSlots > 0) ...[
+        if (totals.openSlots > 0) ...[
           const SizedBox(height: 6),
           Row(
             children: [
               const Text('OPEN SLOTS', style: _labelStyle),
               const Spacer(),
               Text(
-                '${draft.remainingBattleValue} BV left',
+                '${totals.remainingBattleValue} BV left',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -87,10 +90,10 @@ class LanceRosterPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          for (var i = 0; i < draft.openSlots; i++) ...[
+          for (var i = 0; i < totals.openSlots; i++) ...[
             _OpenSlot(
               number: entries.length + i + 1,
-              perSlot: draft.battleValuePerOpenSlot,
+              perSlot: totals.battleValuePerOpenSlot,
             ),
             const SizedBox(height: 8),
           ],
@@ -99,8 +102,8 @@ class LanceRosterPanel extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               over
-                  ? 'Lance is full and ${-draft.remainingBattleValue} BV over the target.'
-                  : 'Lance is full. ${draft.remainingBattleValue} BV left under the target.',
+                  ? 'Lance is full and ${-totals.remainingBattleValue} BV over the target.'
+                  : 'Lance is full. ${totals.remainingBattleValue} BV left under the target.',
               style: TextStyle(
                 fontSize: 13,
                 color: over ? const Color(0xFFFF7A6A) : AppColors.textSecondary,

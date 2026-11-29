@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:battletech_combat_helper_v2/era.dart';
 import 'package:battletech_combat_helper_v2/lance.dart';
 import 'package:battletech_combat_helper_v2/lance_draft.dart';
+import 'package:battletech_combat_helper_v2/lance_totals.dart';
 import 'package:battletech_combat_helper_v2/mech_columns.dart';
 import 'package:battletech_combat_helper_v2/mech_data.dart';
 import 'package:battletech_combat_helper_v2/mech_library.dart';
@@ -48,26 +50,45 @@ void main() {
     _mech('kitfox', tons: 30, bv: 1200, tech: TechBase.clan),
   ]);
 
+  /// A container seeded with [lance]; tear-down disposes it.
+  ProviderContainer draftContainer(Lance lance) => ProviderContainer.test(
+    overrides: [
+      lanceDraftProvider.overrideWith(() => LanceDraft(lance, library)),
+    ],
+  );
+
   group('LanceDraft', () {
-    LanceDraft draft({int maxMechs = 2, int target = 5000}) => LanceDraft(
-      Lance.create(
-        name: 'Alpha',
-        parameters: LanceParameters(
-          maxMechs: maxMechs,
-          targetBattleValue: target,
+    late ProviderContainer container;
+    LanceTotals totals() => container.read(lanceDraftProvider);
+
+    LanceDraft draft({int maxMechs = 2, int target = 5000}) {
+      container = draftContainer(
+        Lance.create(
+          name: 'Alpha',
+          parameters: LanceParameters(
+            maxMechs: maxMechs,
+            targetBattleValue: target,
+          ),
         ),
-      ),
-      library,
-    );
+      );
+      return container.read(lanceDraftProvider.notifier);
+    }
+
+    /// Counts state changes from here on.
+    int Function() countChanges() {
+      var calls = 0;
+      container.listen(lanceDraftProvider, (_, _) => calls++);
+      return () => calls;
+    }
 
     test('adds mechs and computes totals', () {
       final d = draft();
       d.add(library.byId('thunderbolt')!);
-      expect(d.usedBattleValue, 1335);
-      expect(d.tonnage, 65);
-      expect(d.remainingBattleValue, 3665);
-      expect(d.openSlots, 1);
-      expect(d.battleValuePerOpenSlot, 3665);
+      expect(totals().usedBattleValue, 1335);
+      expect(totals().tonnage, 65);
+      expect(totals().remainingBattleValue, 3665);
+      expect(totals().openSlots, 1);
+      expect(totals().battleValuePerOpenSlot, 3665);
     });
 
     test('rejects duplicates and adds past the max', () {
@@ -75,46 +96,44 @@ void main() {
       final tb = library.byId('thunderbolt')!;
       d.add(tb);
       d.add(tb);
-      expect(d.mechs.length, 1);
+      expect(totals().mechs.length, 1);
       d.add(library.byId('wolverine')!);
       d.add(library.byId('archer')!);
-      expect(d.mechs.map((m) => m.id), ['thunderbolt', 'wolverine']);
-      expect(d.isFull, isTrue);
+      expect(totals().mechs.map((m) => m.id), ['thunderbolt', 'wolverine']);
+      expect(totals().isFull, isTrue);
     });
 
     test('remove frees the slot and notifies', () {
       final d = draft();
-      var calls = 0;
-      d.addListener(() => calls++);
+      final calls = countChanges();
       d.add(library.byId('archer')!);
       d.remove('archer');
-      expect(d.mechs, isEmpty);
-      expect(calls, 2);
+      expect(totals().mechs, isEmpty);
+      expect(calls(), 2);
     });
 
     test('over budget is flagged', () {
       final d = draft(target: 2000);
       d.add(library.byId('thunderbolt')!);
       d.add(library.byId('archer')!);
-      expect(d.isOverBudget, isTrue);
-      expect(d.remainingBattleValue, -688);
+      expect(totals().isOverBudget, isTrue);
+      expect(totals().remainingBattleValue, -688);
     });
 
     test('target battle value can change, keeping the mechs', () {
       final d = draft(target: 2000);
-      var calls = 0;
-      d.addListener(() => calls++);
+      final calls = countChanges();
       d.add(library.byId('thunderbolt')!);
       d.add(library.byId('archer')!);
       d.setTargetBattleValue(5000);
-      expect(d.isOverBudget, isFalse);
-      expect(d.remainingBattleValue, 2312);
-      expect(d.mechs.length, 2);
-      expect(d.parameters.maxMechs, 2);
+      expect(totals().isOverBudget, isFalse);
+      expect(totals().remainingBattleValue, 2312);
+      expect(totals().mechs.length, 2);
+      expect(totals().parameters.maxMechs, 2);
       d.setTargetBattleValue(0);
       d.setTargetBattleValue(5000);
-      expect(d.parameters.targetBattleValue, 5000);
-      expect(calls, 3);
+      expect(totals().parameters.targetBattleValue, 5000);
+      expect(calls(), 3);
     });
   });
 
@@ -155,7 +174,8 @@ void main() {
   });
 
   test('setPilot changes only the matching slot', () {
-    final d = LanceDraft(Lance.create(name: 'Alpha'), library)
+    final container = draftContainer(Lance.create(name: 'Alpha'));
+    final d = container.read(lanceDraftProvider.notifier)
       ..add(library.byId('thunderbolt')!)
       ..add(library.byId('wolverine')!);
     const trixie = Pilot(name: 'Trixie Cottonwood', gunnery: 3, piloting: 4);
@@ -163,8 +183,9 @@ void main() {
     d.setPilot('wolverine', trixie);
     d.setPilot('archer', trixie); // not in the lance: ignored
 
-    expect(d.lance.slots.map((s) => s.pilot), [const Pilot(), trixie]);
-    expect(d.totals.entries.last.pilot, trixie);
+    final totals = container.read(lanceDraftProvider);
+    expect(totals.lance.slots.map((s) => s.pilot), [const Pilot(), trixie]);
+    expect(totals.entries.last.pilot, trixie);
   });
 
   test('MechColumn text and sort values', () {

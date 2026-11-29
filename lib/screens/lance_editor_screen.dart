@@ -5,10 +5,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_theme.dart';
 import '../lance.dart';
 import '../lance_draft.dart';
+import '../lance_totals.dart';
 import '../mech_data.dart';
 import '../mech_library.dart';
 import '../widgets/lance_roster_panel.dart';
@@ -22,7 +24,9 @@ class LanceEditorResult {
   final bool saved;
 }
 
-class LanceEditorScreen extends StatefulWidget {
+/// Seeds a lanceDraftProvider scope with [lance], so the panels below share
+/// one draft for this editing session.
+class LanceEditorScreen extends StatelessWidget {
   const LanceEditorScreen({
     super.key,
     required this.lance,
@@ -33,109 +37,109 @@ class LanceEditorScreen extends StatefulWidget {
   final MechLibrary library;
 
   @override
-  State<LanceEditorScreen> createState() => _LanceEditorScreenState();
+  Widget build(BuildContext context) {
+    return ProviderScope(
+      overrides: [
+        lanceDraftProvider.overrideWith(() => LanceDraft(lance, library)),
+      ],
+      child: const _LanceEditorBody(),
+    );
+  }
 }
 
-class _LanceEditorScreenState extends State<LanceEditorScreen> {
-  late final LanceDraft _draft = LanceDraft(widget.lance, widget.library);
+class _LanceEditorBody extends ConsumerStatefulWidget {
+  const _LanceEditorBody();
+
+  @override
+  ConsumerState<_LanceEditorBody> createState() => _LanceEditorBodyState();
+}
+
+class _LanceEditorBodyState extends ConsumerState<_LanceEditorBody> {
   String? _selectedId;
 
   /// Below this width the three panels become tabs.
   static const double _wideBreakpoint = 1200;
 
-  @override
-  void dispose() {
-    _draft.dispose();
-    super.dispose();
-  }
-
   void _select(Mech mech) => setState(() => _selectedId = mech.id);
+
+  void _pop({required bool saved}) => Navigator.of(
+    context,
+  ).pop(LanceEditorResult(ref.read(lanceDraftProvider).lance, saved: saved));
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _draft,
-      builder: (context, _) {
-        final selected = _selectedId == null
-            ? null
-            : widget.library.byId(_selectedId!);
+    final totals = ref.watch(lanceDraftProvider);
+    final draft = ref.read(lanceDraftProvider.notifier);
+    final library = totals.library;
+    final selected = _selectedId == null ? null : library.byId(_selectedId!);
 
-        final list = MechListPanel(
-          library: widget.library,
-          defaults: _draft.parameters,
-          selectedId: _selectedId,
-          onSelect: _select,
-          isInLance: _draft.contains,
-          remainingBattleValue: _draft.remainingBattleValue,
-        );
-        final preview = MechPreviewPanel(
-          mech: selected,
-          inLance: selected != null && _draft.contains(selected.id),
-          lanceFull: _draft.isFull,
-          remainingBattleValue: _draft.remainingBattleValue,
-          openSlots: _draft.openSlots,
-          onAdd: () {
-            if (selected != null) _draft.add(selected);
-          },
-        );
-        final roster = LanceRosterPanel(
-          draft: _draft,
-          selectedId: _selectedId,
-          onSelect: _select,
-        );
+    final list = MechListPanel(
+      library: library,
+      defaults: totals.parameters,
+      selectedId: _selectedId,
+      onSelect: _select,
+      isInLance: totals.contains,
+      remainingBattleValue: totals.remainingBattleValue,
+    );
+    final preview = MechPreviewPanel(
+      mech: selected,
+      inLance: selected != null && totals.contains(selected.id),
+      lanceFull: totals.isFull,
+      remainingBattleValue: totals.remainingBattleValue,
+      openSlots: totals.openSlots,
+      onAdd: () {
+        if (selected != null) draft.add(selected);
+      },
+    );
+    final roster = LanceRosterPanel(selectedId: _selectedId, onSelect: _select);
 
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= _wideBreakpoint;
-            final scaffold = Scaffold(
-              appBar: _TopBar(
-                draft: _draft,
-                onSave: () => Navigator.of(
-                  context,
-                ).pop(LanceEditorResult(_draft.toLance(), saved: true)),
-                tabs: wide
-                    ? null
-                    : const TabBar(
-                        tabs: [
-                          Tab(text: 'MECHS'),
-                          Tab(text: 'PREVIEW'),
-                          Tab(text: 'ROSTER'),
-                        ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= _wideBreakpoint;
+        final scaffold = Scaffold(
+          appBar: _TopBar(
+            totals: totals,
+            onSetTarget: draft.setTargetBattleValue,
+            onSave: () => _pop(saved: true),
+            tabs: wide
+                ? null
+                : const TabBar(
+                    tabs: [
+                      Tab(text: 'MECHS'),
+                      Tab(text: 'PREVIEW'),
+                      Tab(text: 'ROSTER'),
+                    ],
+                  ),
+          ),
+          body: wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: list),
+                    const VerticalDivider(width: 1),
+                    SizedBox(
+                      width: 480,
+                      child: ColoredBox(
+                        color: const Color(0xFF12161A),
+                        child: preview,
                       ),
-              ),
-              body: wide
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: list),
-                        const VerticalDivider(width: 1),
-                        SizedBox(
-                          width: 480,
-                          child: ColoredBox(
-                            color: const Color(0xFF12161A),
-                            child: preview,
-                          ),
-                        ),
-                        const VerticalDivider(width: 1),
-                        SizedBox(width: 340, child: roster),
-                      ],
-                    )
-                  : TabBarView(children: [list, preview, roster]),
-            );
-            // Back still returns the draft so the hub can keep the mechs.
-            return PopScope<LanceEditorResult>(
-              canPop: false,
-              onPopInvokedWithResult: (didPop, _) {
-                if (didPop) return;
-                Navigator.of(
-                  context,
-                ).pop(LanceEditorResult(_draft.toLance(), saved: false));
-              },
-              child: wide
-                  ? scaffold
-                  : DefaultTabController(length: 3, child: scaffold),
-            );
+                    ),
+                    const VerticalDivider(width: 1),
+                    SizedBox(width: 340, child: roster),
+                  ],
+                )
+              : TabBarView(children: [list, preview, roster]),
+        );
+        // Back still returns the draft so the hub can keep the mechs.
+        return PopScope<LanceEditorResult>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            _pop(saved: false);
           },
+          child: wide
+              ? scaffold
+              : DefaultTabController(length: 3, child: scaffold),
         );
       },
     );
@@ -143,9 +147,15 @@ class _LanceEditorScreenState extends State<LanceEditorScreen> {
 }
 
 class _TopBar extends StatelessWidget implements PreferredSizeWidget {
-  const _TopBar({required this.draft, required this.onSave, this.tabs});
+  const _TopBar({
+    required this.totals,
+    required this.onSetTarget,
+    required this.onSave,
+    this.tabs,
+  });
 
-  final LanceDraft draft;
+  final LanceTotals totals;
+  final ValueChanged<int> onSetTarget;
   final VoidCallback onSave;
   final PreferredSizeWidget? tabs;
 
@@ -158,19 +168,20 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
   Future<void> _editTarget(BuildContext context) async {
     final value = await showDialog<int>(
       context: context,
-      builder: (_) =>
-          _TargetBattleValueDialog(initial: draft.parameters.targetBattleValue),
+      builder: (_) => _TargetBattleValueDialog(
+        initial: totals.parameters.targetBattleValue,
+      ),
     );
-    if (value != null) draft.setTargetBattleValue(value);
+    if (value != null) onSetTarget(value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final over = draft.isOverBudget;
+    final over = totals.isOverBudget;
     final bvColor = over ? const Color(0xFFFF7A6A) : AppColors.accent;
-    final target = draft.parameters.targetBattleValue;
+    final target = totals.parameters.targetBattleValue;
     final fraction = target > 0
-        ? (draft.usedBattleValue / target).clamp(0.0, 1.0)
+        ? (totals.usedBattleValue / target).clamp(0.0, 1.0)
         : 0.0;
 
     return AppBar(
@@ -191,7 +202,7 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ),
           Text(
-            draft.lance.name.toUpperCase(),
+            totals.lance.name.toUpperCase(),
             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
           ),
         ],
@@ -204,7 +215,7 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
           tooltip: 'Change target Battle Value',
           value: Text.rich(
             TextSpan(
-              text: '${draft.usedBattleValue}',
+              text: '${totals.usedBattleValue}',
               style: TextStyle(color: bvColor),
               children: [
                 TextSpan(
@@ -236,14 +247,14 @@ class _TopBar extends StatelessWidget implements PreferredSizeWidget {
         _Stat(
           label: 'TONNAGE',
           value: Text(
-            '${draft.tonnage.round()} t',
+            '${totals.tonnage.round()} t',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
         ),
         _Stat(
           label: 'MECHS',
           value: Text(
-            '${draft.mechs.length} / ${draft.parameters.maxMechs}',
+            '${totals.mechs.length} / ${totals.parameters.maxMechs}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
           ),
         ),

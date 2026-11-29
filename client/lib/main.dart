@@ -5,50 +5,20 @@
 
 import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:web/web.dart' as web;
 
-import 'client_target.dart';
 import 'client_theme.dart';
 import 'player_connection.dart';
 import 'screens/player_screen.dart';
 import 'screens/seat_picker_screen.dart';
 
 void main() {
-  runApp(ClientApp(target: ClientTarget.fromUri(Uri.base)));
+  runApp(const ProviderScope(child: ClientApp()));
 }
 
-class ClientApp extends StatefulWidget {
-  const ClientApp({super.key, required this.target, this.connect});
-
-  final ClientTarget target;
-
-  /// Replaces the WebSocket in tests.
-  final SocketConnector? connect;
-
-  @override
-  State<ClientApp> createState() => _ClientAppState();
-}
-
-class _ClientAppState extends State<ClientApp> {
-  PlayerConnection? _connection;
-
-  @override
-  void initState() {
-    super.initState();
-    final player = widget.target.player;
-    if (player != null) {
-      _connection = PlayerConnection(
-        widget.target.socketUrl(player),
-        connect: widget.connect ?? connectWebSocket,
-      )..start();
-    }
-  }
-
-  @override
-  void dispose() {
-    _connection?.dispose();
-    super.dispose();
-  }
+class ClientApp extends ConsumerWidget {
+  const ClientApp({super.key});
 
   /// Loads the player's page. Keeps the query, so the development
   /// overrides (see ClientTarget) carry over.
@@ -58,15 +28,15 @@ class _ClientAppState extends State<ClientApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final player = widget.target.player;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final player = ref.watch(clientTargetProvider).player;
     return MaterialApp(
       title: 'Combat Helper',
       debugShowCheckedModeBanner: false,
       theme: buildClientTheme(),
       home: player == null
           ? SeatPickerScreen(playerCount: 2, onPick: _pick)
-          : PlayerScreen(player: player, connection: _connection!),
+          : PlayerScreen(player: player),
     );
   }
 }

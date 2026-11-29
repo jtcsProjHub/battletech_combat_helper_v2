@@ -1,6 +1,7 @@
 // File: lib/lance_totals.dart
 // Totals for a lance, computed from MechLibrary on each read and never stored.
-// LanceDraft and the read-only roster views share this so the numbers agree.
+// LanceDraft (as its state) and the read-only roster views share this so the
+// numbers agree.
 
 import 'dart:math' as math;
 
@@ -39,6 +40,12 @@ class LanceTotals {
   bool get isOverBudget => remainingBattleValue < 0;
   int get openSlots => math.max(0, parameters.maxMechs - lance.slots.length);
   bool get isFull => openSlots == 0;
+
+  bool contains(String mechId) =>
+      lance.slots.any((slot) => slot.mechId == mechId);
+
+  /// One copy of each variant per lance for now.
+  bool canAdd(Mech mech) => !isFull && !contains(mech.id);
 
   /// Average BV left per open slot, or 0 when the lance is full.
   int get battleValuePerOpenSlot =>

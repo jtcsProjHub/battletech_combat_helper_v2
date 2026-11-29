@@ -6,6 +6,7 @@ import 'package:battletech_client/player_connection.dart';
 import 'package:battletech_client/screens/player_screen.dart';
 import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stream_channel/stream_channel.dart';
 
@@ -32,31 +33,50 @@ void main() {
     });
   });
 
+  /// A container whose sockets are in-memory channels, collected in
+  /// [opened] as the connection opens them.
+  ProviderContainer containerFor(
+    List<StreamChannelController<dynamic>> opened, {
+    Duration retryDelay = const Duration(milliseconds: 10),
+  }) => ProviderContainer.test(
+    overrides: [
+      clientTargetProvider.overrideWithValue(
+        const ClientTarget(player: 1, serverAuthority: 'h'),
+      ),
+      reconnectDelayProvider.overrideWithValue(retryDelay),
+      socketConnectorProvider.overrideWithValue((_) async {
+        final c = StreamChannelController<dynamic>();
+        opened.add(c);
+        return c.local;
+      }),
+    ],
+  );
+
+  void send(StreamChannelController<dynamic> c, ServerMessage m) =>
+      c.foreign.sink.add(jsonEncode(m.toJson()));
+
   group('PlayerConnection', () {
     late List<StreamChannelController<dynamic>> opened;
-    late PlayerConnection connection;
+    late ProviderContainer container;
+    PlayerConnectionState connection() =>
+        container.read(playerConnectionProvider(1));
 
     setUp(() {
       opened = [];
-      connection = PlayerConnection(
-        Uri.parse('ws://h/ws/player/1'),
-        retryDelay: const Duration(milliseconds: 10),
-        connect: (_) async {
-          final c = StreamChannelController<dynamic>();
-          opened.add(c);
-          return c.local;
-        },
-      )..start();
+      container = containerFor(opened);
+      // Keep it alive and open it, as the player screen would.
+      container.listen(playerConnectionProvider(1), (_, _) {});
     });
 
-    tearDown(() => connection.dispose());
-
-    void send(StreamChannelController<dynamic> c, ServerMessage m) =>
-        c.foreign.sink.add(jsonEncode(m.toJson()));
+    test('opens the socket on first watch', () async {
+      await pumpEventQueue();
+      expect(connection().status, ConnectionStatus.connected);
+      expect(opened, hasLength(1));
+    });
 
     test('takes the welcome and phase, then reconnects after a drop', () async {
       await pumpEventQueue();
-      expect(connection.status, ConnectionStatus.connected);
+      expect(connection().status, ConnectionStatus.connected);
 
       send(
         opened.single,
@@ -64,18 +84,18 @@ void main() {
       );
       send(opened.single, const PhaseMessage(GamePhase.lobby));
       await pumpEventQueue();
-      expect(connection.welcome?.lanceName, 'Alpha');
-      expect(connection.phase, GamePhase.lobby);
+      expect(connection().welcome?.lanceName, 'Alpha');
+      expect(connection().phase, GamePhase.lobby);
 
       await opened.single.foreign.sink.close();
       await pumpEventQueue();
-      expect(connection.status, ConnectionStatus.reconnecting);
+      expect(connection().status, ConnectionStatus.reconnecting);
       // The welcome is kept while reconnecting.
-      expect(connection.welcome?.lanceName, 'Alpha');
+      expect(connection().welcome?.lanceName, 'Alpha');
 
       await Future<void>.delayed(const Duration(milliseconds: 30));
       expect(opened, hasLength(2));
-      expect(connection.status, ConnectionStatus.connected);
+      expect(connection().status, ConnectionStatus.connected);
     });
 
     test('ignores messages it cannot read', () async {
@@ -84,47 +104,49 @@ void main() {
         ..add('not json')
         ..add(jsonEncode({'type': 'later'}));
       await pumpEventQueue();
-      expect(connection.welcome, isNull);
-      expect(connection.status, ConnectionStatus.connected);
+      expect(connection().welcome, isNull);
+      expect(connection().status, ConnectionStatus.connected);
+    });
+
+    test('disposing the container closes the socket', () async {
+      await pumpEventQueue();
+      var closed = false;
+      opened.single.foreign.stream.listen(null, onDone: () => closed = true);
+      container.dispose();
+      await pumpEventQueue();
+      expect(closed, isTrue);
     });
   });
 
   testWidgets('the player screen shows the lance, connection, and phase', (
     tester,
   ) async {
-    late StreamChannelController<dynamic> server;
-    final connection = PlayerConnection(
-      Uri.parse('ws://h/ws/player/2'),
-      connect: (_) async {
-        server = StreamChannelController<dynamic>();
-        return server.local;
-      },
-    );
-    addTearDown(connection.dispose);
+    final opened = <StreamChannelController<dynamic>>[];
+    final container = containerFor(opened);
 
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildClientTheme(),
-        home: PlayerScreen(player: 1, connection: connection),
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: buildClientTheme(),
+          home: const PlayerScreen(player: 1),
+        ),
       ),
     );
     expect(find.text('PLAYER 2'), findsOneWidget);
     expect(find.text('Connecting…'), findsOneWidget);
 
     await tester.runAsync(() async {
-      connection.start();
       await pumpEventQueue();
-      server.foreign.sink
-        ..add(
-          jsonEncode(
-            const WelcomeMessage(
-              player: 1,
-              skirmishName: 'Night Raid',
-              lanceName: 'Bravo',
-            ).toJson(),
-          ),
-        )
-        ..add(jsonEncode(const PhaseMessage(GamePhase.playing).toJson()));
+      send(
+        opened.single,
+        const WelcomeMessage(
+          player: 1,
+          skirmishName: 'Night Raid',
+          lanceName: 'Bravo',
+        ),
+      );
+      send(opened.single, const PhaseMessage(GamePhase.playing));
       await pumpEventQueue();
     });
     await tester.pump();

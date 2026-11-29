@@ -2,14 +2,19 @@
 // The page's WebSocket to the game server. Keeps the latest welcome and
 // phase, and reconnects after a drop (phones sleep and wander off the
 // hotspot).
+//
+// PlayerSocket does the transport; playerConnectionProvider owns one per
+// player and exposes PlayerConnectionState to the screens.
 
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:battletech_logic/battletech_logic.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:stream_channel/stream_channel.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'client_target.dart';
 
 enum ConnectionStatus { connecting, connected, reconnecting }
 
@@ -22,35 +27,104 @@ Future<StreamChannel<dynamic>> connectWebSocket(Uri url) async {
   return channel;
 }
 
-class PlayerConnection extends ChangeNotifier {
-  PlayerConnection(
+/// Which player and server this page is for. Read from the page's URL.
+final clientTargetProvider = Provider<ClientTarget>(
+  (ref) => ClientTarget.fromUri(Uri.base),
+);
+
+/// Replaced by an in-memory channel in tests.
+final socketConnectorProvider = Provider<SocketConnector>(
+  (ref) => connectWebSocket,
+);
+
+/// How long to wait before reconnecting after a drop.
+final reconnectDelayProvider = Provider<Duration>(
+  (ref) => const Duration(seconds: 2),
+);
+
+/// The connection for one player, opened on first watch and closed when the
+/// provider is disposed.
+final playerConnectionProvider =
+    NotifierProvider.family<PlayerConnection, PlayerConnectionState, int>(
+      PlayerConnection.new,
+    );
+
+class PlayerConnectionState {
+  const PlayerConnectionState({
+    this.status = ConnectionStatus.connecting,
+    this.welcome,
+    this.phase,
+  });
+
+  final ConnectionStatus status;
+
+  /// The last welcome, kept across reconnects.
+  final WelcomeMessage? welcome;
+
+  final GamePhase? phase;
+
+  PlayerConnectionState copyWith({
+    ConnectionStatus? status,
+    WelcomeMessage? welcome,
+    GamePhase? phase,
+  }) => PlayerConnectionState(
+    status: status ?? this.status,
+    welcome: welcome ?? this.welcome,
+    phase: phase ?? this.phase,
+  );
+}
+
+class PlayerConnection extends Notifier<PlayerConnectionState> {
+  PlayerConnection(this.player);
+
+  /// From 0.
+  final int player;
+
+  @override
+  PlayerConnectionState build() {
+    final socket = PlayerSocket(
+      ref.watch(clientTargetProvider).socketUrl(player),
+      connect: ref.watch(socketConnectorProvider),
+      retryDelay: ref.watch(reconnectDelayProvider),
+      onStatus: (status) {
+        if (state.status != status) state = state.copyWith(status: status);
+      },
+      onMessage: (message) => state = switch (message) {
+        WelcomeMessage m => state.copyWith(welcome: m),
+        PhaseMessage m => state.copyWith(phase: m.phase),
+      },
+    );
+    ref.onDispose(socket.close);
+    // Opened after build returns, so a failed connect can set the state.
+    scheduleMicrotask(socket.open);
+    return const PlayerConnectionState();
+  }
+}
+
+/// One WebSocket to the server that reopens itself after a drop until
+/// [close]d. Reports through callbacks, which stop once it is closed.
+class PlayerSocket {
+  PlayerSocket(
     this.url, {
-    SocketConnector connect = connectWebSocket,
-    this.retryDelay = const Duration(seconds: 2),
+    required SocketConnector connect,
+    required this.retryDelay,
+    required this.onStatus,
+    required this.onMessage,
   }) : _connect = connect;
 
   final Uri url;
   final Duration retryDelay;
   final SocketConnector _connect;
-
-  ConnectionStatus _status = ConnectionStatus.connecting;
-  ConnectionStatus get status => _status;
-
-  /// The last welcome, kept across reconnects.
-  WelcomeMessage? _welcome;
-  WelcomeMessage? get welcome => _welcome;
-
-  GamePhase? _phase;
-  GamePhase? get phase => _phase;
+  final void Function(ConnectionStatus status) onStatus;
+  final void Function(ServerMessage message) onMessage;
 
   StreamChannel<dynamic>? _channel;
   StreamSubscription<dynamic>? _subscription;
   Timer? _retry;
-  bool _disposed = false;
+  bool _closed = false;
 
-  void start() => _open();
-
-  Future<void> _open() async {
+  Future<void> open() async {
+    if (_closed) return;
     final StreamChannel<dynamic> channel;
     try {
       channel = await _connect(url);
@@ -58,12 +132,12 @@ class PlayerConnection extends ChangeNotifier {
       _dropped();
       return;
     }
-    if (_disposed) {
+    if (_closed) {
       await channel.sink.close();
       return;
     }
     _channel = channel;
-    _set(ConnectionStatus.connected);
+    onStatus(ConnectionStatus.connected);
     _subscription = channel.stream.listen(
       _receive,
       onDone: _dropped,
@@ -73,7 +147,7 @@ class PlayerConnection extends ChangeNotifier {
   }
 
   void _receive(dynamic data) {
-    if (data is! String) return;
+    if (_closed || data is! String) return;
     final Object? json;
     try {
       json = jsonDecode(data);
@@ -81,39 +155,23 @@ class PlayerConnection extends ChangeNotifier {
       return;
     }
     if (json is! Map<String, Object?>) return;
-    switch (ServerMessage.fromJson(json)) {
-      case WelcomeMessage m:
-        _welcome = m;
-      case PhaseMessage m:
-        _phase = m.phase;
-      case null:
-        return;
-    }
-    notifyListeners();
+    if (ServerMessage.fromJson(json) case final message?) onMessage(message);
   }
 
   void _dropped() {
-    if (_disposed) return;
+    if (_closed) return;
     _subscription?.cancel();
     _subscription = null;
     _channel = null;
-    _set(ConnectionStatus.reconnecting);
+    onStatus(ConnectionStatus.reconnecting);
     _retry?.cancel();
-    _retry = Timer(retryDelay, _open);
+    _retry = Timer(retryDelay, open);
   }
 
-  void _set(ConnectionStatus status) {
-    if (_status == status) return;
-    _status = status;
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
+  void close() {
+    _closed = true;
     _retry?.cancel();
     _subscription?.cancel();
     _channel?.sink.close();
-    super.dispose();
   }
 }
