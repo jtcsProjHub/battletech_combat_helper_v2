@@ -11,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../server/hotspot.dart';
+import '../server/nmcli_hotspot.dart';
+import '../server/unsupported_hotspot.dart';
 
 abstract interface class SettingsRepository {
   /// The saved settings, or the defaults when none are saved.
@@ -101,5 +103,7 @@ final appSettingsProvider =
 /// the NetworkManager profile rather than the settings file. Tests override
 /// this with a fake.
 final hotspotProfilesProvider = Provider<HotspotProfiles>(
-  (ref) => HotspotProfiles.forPlatform(),
+  (ref) => Platform.isLinux
+      ? NmcliHotspotProfiles(Nmcli())
+      : const UnsupportedHotspotProfiles(),
 );

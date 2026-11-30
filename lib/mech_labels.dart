@@ -26,6 +26,16 @@ extension RoleLabel on Role {
   };
 }
 
+extension WeightClassLabel on WeightClass {
+  String get label => switch (this) {
+    WeightClass.unknown => 'Unknown',
+    WeightClass.light => 'Light',
+    WeightClass.medium => 'Medium',
+    WeightClass.heavy => 'Heavy',
+    WeightClass.assault => 'Assault',
+  };
+}
+
 extension TechBaseLabel on TechBase {
   String get label => switch (this) {
     TechBase.unknown => 'Unknown',

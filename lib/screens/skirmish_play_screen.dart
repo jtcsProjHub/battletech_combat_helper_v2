@@ -77,7 +77,9 @@ class _SkirmishPlayScreenState extends ConsumerState<SkirmishPlayScreen>
   Future<void> _retry() async {
     await _host.stop();
     if (!mounted) return;
-    setState(() => _hosting = _host.start());
+    setState(() {
+      _hosting = _host.start();
+    });
   }
 
   void _startNow() {

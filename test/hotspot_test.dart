@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:battletech_logic/battletech_logic.dart';
 import 'package:battletech_combat_helper_v2/server/hotspot.dart';
+import 'package:battletech_combat_helper_v2/server/nmcli_hotspot.dart';
 
 void main() {
   test('WiFi QR text escapes special characters', () {

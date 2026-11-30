@@ -15,6 +15,8 @@ import '../skirmish/skirmish.dart';
 import 'client_bundle.dart';
 import 'game_server.dart';
 import 'hotspot.dart';
+import 'nmcli_hotspot.dart';
+import 'unsupported_hotspot.dart';
 
 /// Where the players connect, once hosting is up.
 class HostSession {
@@ -61,7 +63,9 @@ final skirmishHostFactoryProvider =
             ref.read(appSettingsProvider).value?.host ?? const HostConfig();
         return NetworkSkirmishHost(
           skirmish: skirmish,
-          hotspot: Hotspot.forPlatform(config),
+          hotspot: Platform.isLinux
+              ? NmcliHotspot(config)
+              : const UnsupportedHotspot(),
           config: config,
         );
       },

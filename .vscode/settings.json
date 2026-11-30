@@ -1,0 +1,14 @@
+{
+    "satori.analysis.exclude": [
+        "**/*.g.dart",
+        "**/*.freezed.dart",
+        "**/*.gr.dart",
+        "**/*.mocks.dart",
+        "**/*.config.dart",
+        "**/*.chopper.dart",
+        "**/*.reflectable.dart",
+        "**/generated/**",
+        "**/.dart_tool/**",
+        "**/lib/maps"
+    ]
+}
