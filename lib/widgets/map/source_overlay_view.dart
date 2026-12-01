@@ -6,13 +6,12 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:map_extractor_prototype/map_extractor.dart'
     show Homography, ImageExtraction, LabelParser, SheetGeometry;
 
 import '../../maps/extractor_bridge.dart';
-import '../../maps/map_model.dart';
-
 import '../../maps/hex_layout.dart';
 import '../../maps/hex_selection.dart';
 import '../../maps/map_editor_controller.dart';

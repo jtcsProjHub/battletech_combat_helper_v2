@@ -2,16 +2,6 @@ import 'dart:io';
 
 import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:battletech_combat_helper_v2/maps/map_model.dart';
-
-import 'package:battletech_combat_helper_v2/lance.dart';
-import 'package:battletech_combat_helper_v2/location.dart';
-import 'package:battletech_combat_helper_v2/maps/map_repository.dart';
-import 'package:battletech_combat_helper_v2/mech_data.dart';
-import 'package:battletech_combat_helper_v2/mech_library.dart';
-import 'package:battletech_combat_helper_v2/pilot_data.dart';
-import 'package:battletech_combat_helper_v2/skirmish/skirmish.dart';
-import 'package:battletech_combat_helper_v2/skirmish/skirmish_map.dart';
 import 'package:battletech_combat_helper_v2/skirmish/skirmish_repository.dart';
 
 void main() {

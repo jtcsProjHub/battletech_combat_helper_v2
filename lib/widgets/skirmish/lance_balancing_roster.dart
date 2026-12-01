@@ -6,15 +6,13 @@
 // lance. With a ChangeHistory it records each change and offers Undo and
 // Redo in the header line. Used on the New Skirmish overview step.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../history/change_history.dart';
-import '../../lance.dart';
 import '../../lance_totals.dart';
 import '../../mech_labels.dart';
-import '../../mech_library.dart';
-import '../../pilot_data.dart';
 import '../../variant_options.dart';
 import '../lance_roster_detail.dart';
 import 'mech_balance_widget.dart';

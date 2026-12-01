@@ -5,13 +5,11 @@
 
 import 'dart:math' as math;
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
-import '../../maps/map_model.dart';
-
 import '../../maps/hex_layout.dart';
 import '../../maps/hex_selection.dart';
 import '../../maps/map_sheet_draft.dart';
-import '../../maps/terrain_type.dart';
 import 'hex_canvas.dart';
 
 /// Editable schematic map. It only needs a draft, a selection and the

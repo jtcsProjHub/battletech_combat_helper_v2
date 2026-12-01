@@ -2,15 +2,14 @@
 // The mechs in the lance as compact cards with their pilots, then one dashed
 // outline per open slot with the BV left to spend.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_theme.dart';
 import '../bv_rules.dart';
 import '../lance_draft.dart';
-import '../mech_data.dart';
 import '../mech_labels.dart';
-import '../pilot_data.dart';
 import 'hud.dart';
 import 'mech_thumbnail.dart';
 import 'pilot_widgets.dart';

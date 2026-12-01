@@ -1,7 +1,7 @@
 // File: lib/mech_labels.dart
 // Display names and groupings for mech data, kept out of the data model.
 
-import 'mech_data.dart';
+import 'package:battletech_logic/battletech_logic.dart';
 
 /// Thousands separators for display: 2436 -> "2,436".
 String groupDigits(int n) {

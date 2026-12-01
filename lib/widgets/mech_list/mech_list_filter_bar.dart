@@ -4,13 +4,11 @@
 // each active column or gear filter. Draws a MechListQuery and reports each
 // change; the dialogs are opened by whoever owns the query.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
-import '../../era.dart';
-import '../../lance.dart';
 import '../../mech_columns.dart';
-import '../../mech_data.dart';
 import '../../mech_gear.dart';
 import '../../mech_labels.dart';
 import '../../mech_list_query.dart';

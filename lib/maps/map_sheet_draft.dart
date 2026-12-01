@@ -3,14 +3,12 @@
 // Lance / LanceDraft pattern. Ported from the Map Extractor prototype, with
 // the saved-map id and an unsaved-changes flag added.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/foundation.dart';
 import 'package:map_extractor_prototype/map_extractor.dart'
     show HexEvidence, MergedMap;
 
 import 'extractor_bridge.dart';
-import 'map_model.dart';
-
-import 'map_repository.dart';
 
 class MapSheetDraft extends ChangeNotifier {
   MapSheetDraft({

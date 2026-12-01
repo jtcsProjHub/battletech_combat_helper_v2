@@ -1,9 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
-import 'package:battletech_combat_helper_v2/era.dart';
-import 'package:battletech_combat_helper_v2/lance.dart';
-import 'package:battletech_combat_helper_v2/mech_data.dart' show TechBase;
-import 'package:battletech_combat_helper_v2/pilot_data.dart';
+import 'package:battletech_logic/battletech_logic.dart';
+import 'package:test/test.dart';
 
 void main() {
   test('Default parameters are 5000 BV and 4 mechs with no filters', () {

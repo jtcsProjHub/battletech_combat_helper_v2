@@ -3,14 +3,11 @@
 // parameters. Era, faction, and tech base choices come from the loaded
 // MechLibrary, and each list narrows to what the other two still allow.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_theme.dart';
-import '../era.dart';
-import '../lance.dart';
-import '../mech_data.dart' show TechBase;
-import '../mech_library.dart';
 import 'era_label.dart';
 import 'hud.dart';
 

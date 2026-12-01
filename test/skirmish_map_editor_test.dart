@@ -1,11 +1,8 @@
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:battletech_combat_helper_v2/maps/map_model.dart';
-
-import 'package:battletech_combat_helper_v2/maps/map_repository.dart';
 import 'package:battletech_combat_helper_v2/screens/skirmish_map_editor_screen.dart';
-import 'package:battletech_combat_helper_v2/skirmish/skirmish_map.dart';
 
 void main() {
   const hill = HexCoord(2, 2);

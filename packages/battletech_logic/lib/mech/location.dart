@@ -1,4 +1,4 @@
-// File: lib/location.dart
+// File: lib/mech/location.dart
 // The body locations of a BattleMech, in the order they are listed on a record sheet. Each location carries the
 // short code used in equipment 'location' fields, its key in the JSON data, and the name
 // shown to the user. Look locations up here instead of comparing raw strings elsewhere in the application.

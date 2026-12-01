@@ -4,9 +4,8 @@
 // of the app never sees the extractor's types. Both sides share the btmap
 // JSON, so terrain converts through it.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:map_extractor_prototype/map_extractor.dart' as ext;
-
-import 'map_model.dart';
 
 extension ExtractorHexCoordToApp on ext.HexCoord {
   HexCoord toApp() => HexCoord(col, row);

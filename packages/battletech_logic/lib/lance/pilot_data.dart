@@ -1,4 +1,4 @@
-// lib/pilot_data.dart
+// lib/lance/pilot_data.dart
 //
 // Static pilot data. Entered manually in the Lance Builder (defaulting to the
 // pilot on the Force Pack card) and embedded as a copy in each LanceSlot.

@@ -2,13 +2,11 @@
 // Column contents shared by the skirmish setup steps: a player's chosen
 // lance, the chosen map, and the strip of saved maps to pick from.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../history/change_history.dart';
-import '../../lance.dart';
-import '../../maps/map_repository.dart';
-import '../../mech_library.dart';
 import '../hud.dart';
 import '../lance_roster_detail.dart';
 import 'lance_balancing_roster.dart';

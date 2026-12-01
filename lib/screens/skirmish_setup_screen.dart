@@ -8,21 +8,16 @@
 // Back saves the setup (once anything is picked) and leaves. Confirm
 // initializes the game state and replaces this screen with the play screen.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../maps/map_model.dart';
-
 import '../app_theme.dart';
 import '../history/change_history.dart';
-import '../lance.dart';
 import '../lance_repository.dart';
 import '../lance_totals.dart';
 import '../maps/map_repository.dart';
-import '../mech_library.dart';
 import '../mech_library_loader.dart';
 import '../settings/settings_repository.dart';
-import '../skirmish/skirmish.dart';
-import '../skirmish/skirmish_map.dart';
 import '../widgets/hud.dart';
 import '../widgets/lance_roster_detail.dart';
 import '../widgets/map/inspector_controls.dart';

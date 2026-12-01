@@ -2,8 +2,8 @@
 // Multi-hex selection for the map editor. Ported unchanged in behavior from
 // the Map Extractor prototype.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/foundation.dart';
-import 'map_model.dart';
 
 /// What a drag on the map does.
 enum CanvasTool {

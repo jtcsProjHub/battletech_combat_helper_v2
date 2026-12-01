@@ -4,15 +4,13 @@
 // bar. It edits a copy; Done returns the new overlay and Back asks before
 // dropping changes. The printed sheet is never changed.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../maps/map_model.dart';
-
 import '../app_theme.dart';
 import '../history/change_history.dart';
 import '../maps/hex_selection.dart';
-import '../skirmish/skirmish_map.dart';
 import '../widgets/map/inspector_controls.dart';
 import '../widgets/skirmish/skirmish_map_inspector.dart';
 import '../widgets/skirmish/skirmish_map_view.dart';

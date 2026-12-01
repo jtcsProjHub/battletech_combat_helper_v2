@@ -2,13 +2,12 @@
 // Pick one saved lance: a row per lance with its mech count, battle value,
 // and filters. Used by Edit Lance, and later by New Skirmish for each side.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
-import '../lance.dart';
 import '../lance_totals.dart';
 import '../mech_labels.dart';
-import '../mech_library.dart';
 
 class SavedLanceList extends StatelessWidget {
   const SavedLanceList({

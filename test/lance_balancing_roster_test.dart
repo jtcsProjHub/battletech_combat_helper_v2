@@ -1,14 +1,10 @@
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:battletech_combat_helper_v2/app_theme.dart';
-import 'package:battletech_combat_helper_v2/era.dart';
 import 'package:battletech_combat_helper_v2/history/change_history.dart';
-import 'package:battletech_combat_helper_v2/lance.dart';
-import 'package:battletech_combat_helper_v2/mech_data.dart';
-import 'package:battletech_combat_helper_v2/mech_library.dart';
-import 'package:battletech_combat_helper_v2/pilot_data.dart';
 import 'package:battletech_combat_helper_v2/widgets/skirmish/lance_balancing_roster.dart';
 
 const _era = Era.lateSuccessionWarRenaissance;

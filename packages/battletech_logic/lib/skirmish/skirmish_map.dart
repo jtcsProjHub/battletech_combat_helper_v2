@@ -21,7 +21,6 @@
 // will leave behind.
 
 import '../maps/map_model.dart';
-
 import '../maps/saved_map.dart';
 
 /// The overlay for one hex. Each layer is independent.

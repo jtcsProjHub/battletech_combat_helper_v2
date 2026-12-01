@@ -4,11 +4,10 @@
 // keeps the editor open, because reviewing a sheet is a long job. Back asks
 // first when there are unsaved changes.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../maps/map_model.dart';
-
 import '../app_theme.dart';
 import '../maps/hex_layout.dart';
 import '../maps/hex_selection.dart';

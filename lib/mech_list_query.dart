@@ -4,12 +4,10 @@
 // each change returns a new one. The widgets in lib/widgets/mech_list/ draw
 // it and report changes.
 
-import 'era.dart';
-import 'lance.dart';
+import 'package:battletech_logic/battletech_logic.dart';
+
 import 'mech_columns.dart';
-import 'mech_data.dart';
 import 'mech_gear.dart';
-import 'mech_library.dart';
 
 class MechListQuery {
   const MechListQuery({

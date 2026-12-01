@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +20,6 @@ import 'package:map_extractor_prototype/map_extractor.dart'
         OcrModels,
         mergeExtractions;
 
-import 'map_model.dart';
 import 'package:path/path.dart' as p;
 
 import 'hex_selection.dart';

@@ -2,10 +2,10 @@
 // An era's name with its start year trailing in smaller, dimmer text, for era
 // dropdowns. The name truncates first so the year always stays visible.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
-import '../era.dart';
 
 class EraLabel extends StatelessWidget {
   const EraLabel(this.era, {super.key});

@@ -11,12 +11,10 @@
 // and opens the dialogs; the filter bar and table in widgets/mech_list/ draw
 // it. The selection lives in the screen.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
-import '../lance.dart';
 import '../mech_columns.dart';
-import '../mech_data.dart';
-import '../mech_library.dart';
 import '../mech_list_query.dart';
 import 'mech_list/mech_list_dialogs.dart';
 import 'mech_list/mech_list_filter_bar.dart';

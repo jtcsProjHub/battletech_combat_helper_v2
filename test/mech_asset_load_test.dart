@@ -5,15 +5,12 @@
 
 import 'dart:io';
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:battletech_combat_helper_v2/era.dart';
 import 'package:battletech_combat_helper_v2/ammo_rules.dart';
 import 'package:battletech_combat_helper_v2/mech_columns.dart';
-import 'package:battletech_combat_helper_v2/mech_data.dart';
-import 'package:battletech_combat_helper_v2/mech_library.dart';
 import 'package:battletech_combat_helper_v2/mech_library_loader.dart';
-import 'package:battletech_combat_helper_v2/location.dart';
 
 void main() {
   group('chassis variants from sample fixture', () {

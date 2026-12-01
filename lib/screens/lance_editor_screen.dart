@@ -3,16 +3,14 @@
 // budget in the top bar. Pops with a LanceEditorResult: saved from the Save
 // button, not saved from the back arrow.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_theme.dart';
-import '../lance.dart';
 import '../lance_draft.dart';
 import '../lance_totals.dart';
-import '../mech_data.dart';
-import '../mech_library.dart';
 import '../widgets/lance_roster_panel.dart';
 import '../widgets/mech_list_panel.dart';
 import '../widgets/mech_preview_panel.dart';

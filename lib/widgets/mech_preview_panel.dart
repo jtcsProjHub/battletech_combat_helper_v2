@@ -3,11 +3,10 @@
 // with each location's share of the totals, stat tiles, weapons, ammo, and
 // the Add to Lance button.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
-import '../location.dart';
-import '../mech_data.dart';
 import '../mech_labels.dart';
 import 'mech_thumbnail.dart';
 

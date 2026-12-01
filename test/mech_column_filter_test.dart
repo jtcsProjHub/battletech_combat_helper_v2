@@ -1,11 +1,9 @@
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:battletech_combat_helper_v2/lance.dart';
 import 'package:battletech_combat_helper_v2/mech_columns.dart';
-import 'package:battletech_combat_helper_v2/mech_data.dart';
-import 'package:battletech_combat_helper_v2/mech_library.dart';
 import 'package:battletech_combat_helper_v2/widgets/mech_list_panel.dart';
 
 void main() {

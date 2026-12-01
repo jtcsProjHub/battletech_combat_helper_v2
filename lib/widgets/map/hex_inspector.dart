@@ -4,9 +4,8 @@
 // Ported from the Map Extractor prototype. Its controls live in
 // inspector_controls.dart, shared with the skirmish setup's map inspector.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
-import '../../maps/map_model.dart';
-
 import '../../app_theme.dart';
 import '../../maps/hex_layout.dart';
 import '../../maps/hex_selection.dart';

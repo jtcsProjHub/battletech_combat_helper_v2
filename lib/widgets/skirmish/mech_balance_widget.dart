@@ -6,14 +6,12 @@
 // and what the header previews, belong to the LanceBalancingRoster that
 // owns all the slots, so only one dropdown is open across the lance.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../bv_rules.dart';
-import '../../lance.dart';
-import '../../mech_data.dart';
 import '../../mech_labels.dart';
-import '../../pilot_data.dart';
 import '../../variant_options.dart';
 import '../gear_chip.dart';
 import '../hud.dart';

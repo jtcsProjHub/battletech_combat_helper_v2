@@ -11,16 +11,17 @@
 // adjusted on the overview step (variant swaps, pilot changes).
 //
 // Settings work the same way: confirming takes a snapshot of the app
-// settings (see SkirmishSettings in battletech_logic).
+// settings (see settings/skirmish_settings.dart).
 
-import 'package:battletech_logic/battletech_logic.dart';
 import 'package:uuid/uuid.dart';
 
-import '../lance.dart';
-import '../location.dart';
+import '../lance/lance.dart';
+import '../lance/pilot_data.dart';
 import '../maps/saved_map.dart';
-import '../mech_library.dart';
-import '../pilot_data.dart';
+import '../mech/location.dart';
+import '../mech/mech_library.dart';
+import '../settings/app_settings.dart';
+import '../settings/skirmish_settings.dart';
 import 'skirmish_map.dart';
 
 /// Where a skirmish is in its life.

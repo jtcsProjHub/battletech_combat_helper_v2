@@ -1,4 +1,4 @@
-// File: lib/era.dart
+// File: lib/mech/era.dart
 // The BattleTech eras in timeline order, as named by the Master Unit List. The declaration order is the timeline,
 // so eras compare by index (era >= Era.starLeague); the label is the name used in the JSON data.
 // The start year is the MUL's nominal one, for display only: a unit's intro year can fall slightly outside its

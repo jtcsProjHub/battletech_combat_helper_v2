@@ -1,11 +1,8 @@
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:battletech_combat_helper_v2/bv_rules.dart';
-import 'package:battletech_combat_helper_v2/lance.dart';
 import 'package:battletech_combat_helper_v2/lance_totals.dart';
-import 'package:battletech_combat_helper_v2/mech_data.dart';
-import 'package:battletech_combat_helper_v2/mech_library.dart';
-import 'package:battletech_combat_helper_v2/pilot_data.dart';
 
 Pilot _skills(int gunnery, int piloting) =>
     Pilot(gunnery: gunnery, piloting: piloting);

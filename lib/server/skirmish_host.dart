@@ -11,7 +11,6 @@ import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../settings/settings_repository.dart';
-import '../skirmish/skirmish.dart';
 import 'client_bundle.dart';
 import 'game_server.dart';
 import 'hotspot.dart';

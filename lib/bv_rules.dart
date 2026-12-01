@@ -4,9 +4,9 @@
 // (BV Skill Multiplier Table, last page). Force-level adjustments that come
 // before skill (TAG, C3) are not handled yet.
 
-import 'mech_data.dart';
+import 'package:battletech_logic/battletech_logic.dart';
+
 import 'mech_labels.dart';
-import 'pilot_data.dart';
 
 class BvRules {
   const BvRules._();

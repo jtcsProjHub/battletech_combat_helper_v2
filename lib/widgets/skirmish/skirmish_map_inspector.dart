@@ -8,12 +8,10 @@
 // Each edit goes through [onEdit] with a short label, so the screen can
 // record it for undo.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
-import '../../maps/map_model.dart';
-
 import '../../app_theme.dart';
 import '../../maps/hex_selection.dart';
-import '../../skirmish/skirmish_map.dart';
 import '../hud.dart';
 import '../map/inspector_controls.dart';
 import 'skirmish_map_view.dart';

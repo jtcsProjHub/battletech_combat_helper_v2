@@ -3,8 +3,9 @@
 // does the file I/O, so models such as Skirmish can use it without
 // pulling in dart:io.
 
-import 'map_model.dart';
 import 'package:uuid/uuid.dart';
+
+import 'map_model.dart';
 
 /// A saved map sheet and the id it is stored under.
 class SavedMap {

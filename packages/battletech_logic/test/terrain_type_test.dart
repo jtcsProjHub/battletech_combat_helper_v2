@@ -1,6 +1,5 @@
-import 'package:battletech_combat_helper_v2/maps/terrain_type.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:battletech_combat_helper_v2/maps/map_model.dart';
+import 'package:battletech_logic/battletech_logic.dart';
+import 'package:test/test.dart';
 
 void main() {
   test('every woods and feature value maps to its own type', () {

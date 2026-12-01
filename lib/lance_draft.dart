@@ -6,13 +6,10 @@
 // lanceDraftProvider is scoped: LanceEditorScreen overrides it with a draft
 // seeded from the lance being edited, so each editor session has its own.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'lance.dart';
 import 'lance_totals.dart';
-import 'mech_data.dart';
-import 'mech_library.dart';
-import 'pilot_data.dart';
 
 final lanceDraftProvider = NotifierProvider<LanceDraft, LanceTotals>(
   () => throw UnimplementedError(

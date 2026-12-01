@@ -2,9 +2,8 @@
 // Small controls shared by the hex inspectors: the map editor's
 // HexInspector and the skirmish setup's SkirmishMapInspector.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
-import '../../maps/map_model.dart';
-
 import '../../app_theme.dart';
 import '../hud.dart';
 

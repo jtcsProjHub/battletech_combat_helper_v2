@@ -1,12 +1,12 @@
-// File: lib/lance.dart
+// File: lib/lance/lance.dart
 // Saved lance precon. Stub: holds the name, the starting parameters set in
 // the New Lance form, and the mech slots that the builder fills in later.
 // Totals (BV, tonnage) are not stored. Compute them from MechLibrary.
 
 import 'package:uuid/uuid.dart';
 
-import 'era.dart';
-import 'mech_data.dart' show TechBase;
+import '../mech/era.dart';
+import '../mech/mech_data.dart' show TechBase;
 import 'pilot_data.dart';
 
 /// Starting limits and filters for a lance. A null filter means "any".

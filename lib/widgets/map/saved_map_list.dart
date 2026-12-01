@@ -3,11 +3,11 @@
 // its terrain and review counts. Used by Edit Map, and later by New
 // Skirmish for map selection.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../../app_theme.dart';
 import '../../maps/hex_layout.dart';
-import '../../maps/map_repository.dart';
 import 'hex_map_view.dart';
 
 class SavedMapList extends StatelessWidget {

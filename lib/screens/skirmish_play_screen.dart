@@ -13,16 +13,15 @@
 
 import 'dart:ui' show AppExitResponse;
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_theme.dart';
-import '../mech_library.dart';
 import '../mech_library_loader.dart';
 import '../server/client_bundle.dart';
 import '../server/hotspot.dart';
 import '../server/skirmish_host.dart';
-import '../skirmish/skirmish.dart';
 import '../widgets/skirmish/join_panels.dart';
 import '../widgets/skirmish/skirmish_autosave.dart';
 import '../widgets/skirmish/skirmish_map_view.dart';

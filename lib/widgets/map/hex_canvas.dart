@@ -7,11 +7,10 @@
 
 import 'dart:math' as math;
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../maps/map_model.dart';
-
 import '../../app_theme.dart';
 import '../../maps/hex_layout.dart';
 import '../../maps/hex_selection.dart';

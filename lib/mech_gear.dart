@@ -8,7 +8,7 @@
 //     in [critTableEquipment] are taken from it;
 //   - engineType and heat sink type.
 
-import 'mech_data.dart';
+import 'package:battletech_logic/battletech_logic.dart';
 
 /// Equipment names that only show up in the critical hit table. Entries
 /// must match exactly.

@@ -4,11 +4,10 @@
 // equipment it adds or removes compared with the current variant. Pure
 // data, so the balancing widgets only lay it out.
 
-import 'lance.dart';
-import 'mech_data.dart';
+import 'package:battletech_logic/battletech_logic.dart';
+
 import 'mech_gear.dart';
 import 'mech_labels.dart';
-import 'mech_library.dart';
 
 /// The lance filter a mech fails.
 enum FilterMiss { era, faction }

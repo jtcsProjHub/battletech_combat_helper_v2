@@ -5,11 +5,9 @@
 
 import 'dart:math' as math;
 
+import 'package:battletech_logic/battletech_logic.dart';
+
 import 'bv_rules.dart';
-import 'lance.dart';
-import 'mech_data.dart';
-import 'mech_library.dart';
-import 'pilot_data.dart';
 
 class LanceTotals {
   LanceTotals(this.lance, this.library)

@@ -2,7 +2,7 @@
 // Rules for pairing a mech's ammo entries with the weapons that fire them.
 // Mirrors the matching in scripts/check_mech_data.py; keep the two in sync.
 
-import 'mech_data.dart';
+import 'package:battletech_logic/battletech_logic.dart';
 
 class AmmoRules {
   const AmmoRules._();

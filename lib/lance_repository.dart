@@ -7,11 +7,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
-
-import 'lance.dart';
 
 abstract interface class LanceRepository {
   /// Every saved lance, sorted by name.

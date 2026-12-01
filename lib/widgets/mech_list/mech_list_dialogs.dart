@@ -5,12 +5,12 @@
 
 import 'dart:math' as math;
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app_theme.dart';
 import '../../mech_columns.dart';
-import '../../mech_data.dart';
 import '../../mech_gear.dart';
 import '../hud.dart';
 import 'filter_field_decoration.dart';

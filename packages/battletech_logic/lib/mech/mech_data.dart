@@ -1,4 +1,4 @@
-// File: lib/mech_data.dart
+// File: lib/mech/mech_data.dart
 // A compact Dart model for representing a BattleTech 'Mech.
 
 import 'dart:convert';

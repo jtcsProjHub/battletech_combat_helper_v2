@@ -9,16 +9,13 @@
 // balancing controls sit under it this way), and
 // [LanceRosterDetail.headerFooter] adds a line to the bottom of the header.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
 import '../bv_rules.dart';
-import '../lance.dart';
 import '../lance_totals.dart';
-import '../mech_data.dart';
 import '../mech_labels.dart';
-import '../mech_library.dart';
-import '../pilot_data.dart';
 import 'gear_chip.dart';
 import 'hud.dart';
 import 'mech_thumbnail.dart';

@@ -5,10 +5,10 @@
 
 import 'dart:ui' show AppExitResponse;
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../skirmish/skirmish.dart';
 import '../../skirmish/skirmish_repository.dart';
 
 mixin SkirmishAutosave<T extends ConsumerStatefulWidget> on ConsumerState<T> {

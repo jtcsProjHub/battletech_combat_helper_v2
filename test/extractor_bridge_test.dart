@@ -1,5 +1,5 @@
 import 'package:battletech_combat_helper_v2/maps/extractor_bridge.dart';
-import 'package:battletech_combat_helper_v2/maps/map_model.dart';
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:map_extractor_prototype/map_extractor.dart' as ext;
 

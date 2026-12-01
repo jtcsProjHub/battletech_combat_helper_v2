@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_theme.dart';
-import '../lance.dart';
 import '../lance_repository.dart';
-import '../mech_library.dart';
 import '../mech_library_loader.dart';
 import '../widgets/hex_map_art.dart';
 import '../widgets/hud.dart';

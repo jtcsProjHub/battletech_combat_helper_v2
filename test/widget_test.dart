@@ -1,3 +1,4 @@
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,8 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:battletech_combat_helper_v2/lance_repository.dart';
 import 'package:battletech_combat_helper_v2/main.dart';
 import 'package:battletech_combat_helper_v2/maps/map_repository.dart';
-import 'package:battletech_combat_helper_v2/mech_data.dart';
-import 'package:battletech_combat_helper_v2/mech_library.dart';
 import 'package:battletech_combat_helper_v2/mech_library_loader.dart';
 import 'package:battletech_combat_helper_v2/screens/lance_builder_screen.dart';
 import 'package:battletech_combat_helper_v2/screens/lance_editor_screen.dart';

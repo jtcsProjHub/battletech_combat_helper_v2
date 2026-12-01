@@ -3,8 +3,8 @@
 // filter the list applies. The Mech column (name and variant) is always
 // shown and is not listed here.
 
-import 'era.dart';
-import 'mech_data.dart';
+import 'package:battletech_logic/battletech_logic.dart';
+
 import 'mech_gear.dart';
 import 'mech_labels.dart';
 

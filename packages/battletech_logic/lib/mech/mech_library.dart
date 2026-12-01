@@ -1,4 +1,4 @@
-// File: lib/mech_library.dart
+// File: lib/mech/mech_library.dart
 // The loaded mech data set with the lookups the Lance Builder needs. Built once after loading; the data set is
 // small enough that every query is a cheap scan or a prebuilt map lookup.
 // Pure Dart; loading the bundled data lives in mech_library_loader.dart.

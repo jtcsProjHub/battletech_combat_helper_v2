@@ -2,10 +2,9 @@
 // Form for starting a new map sheet: a required name and the grid size.
 // Terrain is entered in the editor, by hand or from photos.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../maps/map_model.dart';
-
 import '../../app_theme.dart';
 import '../hud.dart';
 

@@ -5,9 +5,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'map_model.dart';
-
-import 'terrain_type.dart';
+import 'package:battletech_logic/battletech_logic.dart';
 
 class HexLayout {
   const HexLayout(this.grid, {this.radius = 44});

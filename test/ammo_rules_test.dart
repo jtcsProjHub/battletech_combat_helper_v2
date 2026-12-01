@@ -1,7 +1,7 @@
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:battletech_combat_helper_v2/ammo_rules.dart';
-import 'package:battletech_combat_helper_v2/mech_data.dart';
 
 void main() {
   group('weaponKeyForAmmo', () {

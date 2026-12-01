@@ -4,15 +4,14 @@
 // skirmish balancing dropdown). The badges follow the Force
 // Pack pilot cards: a red shield for gunnery, a yellow chevron for piloting.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_theme.dart';
 import '../bv_rules.dart';
 import '../lance_totals.dart';
-import '../mech_data.dart';
 import '../mech_labels.dart';
-import '../pilot_data.dart';
 
 const _gunneryColor = Color(0xFFD23C2E);
 const _pilotingColor = Color(0xFFF2C230);

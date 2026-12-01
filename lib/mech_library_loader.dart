@@ -2,12 +2,10 @@
 // Loads the bundled mech data into a MechLibrary and provides it to the app.
 // Kept apart from mech_library.dart so the model stays pure Dart.
 
+import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'mech_data.dart';
-import 'mech_library.dart';
 
 const mechDataAsset = 'assets/base_data/mechs_clean.json';
 
