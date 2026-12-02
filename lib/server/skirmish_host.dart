@@ -1,8 +1,8 @@
 // File: lib/server/skirmish_host.dart
 // Hosts one skirmish for the players' phones: turns the hotspot on, serves
-// the player pages on it, and turns both off again. The play screen owns
-// one while it is open. When the game state machine arrives, its
-// initialization state takes over start() and stop().
+// the player pages on it, and turns both off again. The game session
+// (game_session.dart) owns one while a game is open and decides what is
+// sent; the host only carries messages.
 
 import 'dart:async';
 import 'dart:io';
@@ -45,23 +45,30 @@ abstract class SkirmishHost {
   /// Emits [connected] whenever it changes.
   Stream<List<int>> get presence;
 
-  /// Tells the player pages the game has started.
-  void announcePlaying();
+  /// Messages from the player pages.
+  Stream<PlayerMessage> get messages;
+
+  /// Sends [message] to every page of [player].
+  void send(int player, ServerMessage message);
+
+  /// Sends [message] to every page.
+  void broadcast(ServerMessage message);
 
   /// Turns hosting off. Safe to call more than once; never throws.
   Future<void> stop();
 }
 
-/// Builds the host for a skirmish with the saved hotspot settings. Tests
-/// override it with a fake so no hotspot or socket is touched.
+/// Builds a host with the saved hotspot settings; [Greeting] gives the
+/// messages each page gets when it connects. Tests override it with a fake
+/// so no hotspot or socket is touched.
 final skirmishHostFactoryProvider =
-    Provider<SkirmishHost Function(Skirmish skirmish)>(
-      (ref) => (skirmish) {
+    Provider<SkirmishHost Function(Greeting greeting)>(
+      (ref) => (greeting) {
         // Loaded before play opens (setup confirm, Load Skirmish).
         final config =
             ref.read(appSettingsProvider).value?.host ?? const HostConfig();
         return NetworkSkirmishHost(
-          skirmish: skirmish,
+          greeting: greeting,
           hotspot: Platform.isLinux
               ? NmcliHotspot(config)
               : const UnsupportedHotspot(),
@@ -72,12 +79,12 @@ final skirmishHostFactoryProvider =
 
 class NetworkSkirmishHost implements SkirmishHost {
   NetworkSkirmishHost({
-    required this.skirmish,
+    required this.greeting,
     required this.hotspot,
     this.config = const HostConfig(),
   });
 
-  final Skirmish skirmish;
+  final Greeting greeting;
   final Hotspot hotspot;
   final HostConfig config;
 
@@ -93,16 +100,23 @@ class NetworkSkirmishHost implements SkirmishHost {
   Stream<List<int>> get presence => _server?.presence ?? const Stream.empty();
 
   @override
+  Stream<PlayerMessage> get messages =>
+      _server?.messages ?? const Stream.empty();
+
+  @override
+  void send(int player, ServerMessage message) =>
+      _server?.send(player, message);
+
+  @override
+  void broadcast(ServerMessage message) => _server?.broadcast(message);
+
+  @override
   Future<HostSession> start() async {
     // Find the client build first, so a missing build doesn't turn the
     // hotspot on for nothing.
     final server = _server ??= GameServer(
       bundle: ClientBundle.locate(configured: config.clientWebRoot),
-      welcome: (player) => WelcomeMessage(
-        player: player,
-        skirmishName: skirmish.name,
-        lanceName: skirmish.player(player).lance?.name,
-      ),
+      greeting: greeting,
     );
     _watchSignals();
     _hotspotRequested = true;
@@ -110,9 +124,6 @@ class NetworkSkirmishHost implements SkirmishHost {
     await server.start(network.address, config.port);
     return HostSession(network: network, port: server.port);
   }
-
-  @override
-  void announcePlaying() => _server?.setPhase(GamePhase.playing);
 
   @override
   Future<void> stop() async {

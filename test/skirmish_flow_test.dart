@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:io';
-
 import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapMinTime;
 import 'package:flutter/material.dart';
@@ -15,11 +12,12 @@ import 'package:battletech_combat_helper_v2/screens/load_skirmish_screen.dart';
 import 'package:battletech_combat_helper_v2/screens/skirmish_map_editor_screen.dart';
 import 'package:battletech_combat_helper_v2/screens/skirmish_play_screen.dart';
 import 'package:battletech_combat_helper_v2/screens/skirmish_setup_screen.dart';
-import 'package:battletech_combat_helper_v2/server/hotspot.dart';
 import 'package:battletech_combat_helper_v2/server/skirmish_host.dart';
 import 'package:battletech_combat_helper_v2/settings/settings_repository.dart';
 import 'package:battletech_combat_helper_v2/skirmish/skirmish_repository.dart';
 import 'package:battletech_combat_helper_v2/widgets/skirmish/skirmish_map_view.dart';
+
+import 'support/fake_host.dart';
 
 void main() {
   const mechs = [
@@ -38,14 +36,14 @@ void main() {
   ];
 
   late MemorySkirmishRepository skirmishes;
-  late _FakeHost host;
+  late FakeHost host;
 
   Future<void> pumpApp(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     skirmishes = MemorySkirmishRepository();
-    host = _FakeHost();
+    host = FakeHost();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -73,7 +71,9 @@ void main() {
             ]),
           ),
           skirmishRepositoryProvider.overrideWithValue(skirmishes),
-          skirmishHostFactoryProvider.overrideWithValue((_) => host),
+          skirmishHostFactoryProvider.overrideWithValue(
+            (greeting) => host..greeting = greeting,
+          ),
           settingsRepositoryProvider.overrideWithValue(
             MemorySettingsRepository(),
           ),
@@ -290,43 +290,4 @@ void main() {
     expect(await skirmishes.loadAll(), isEmpty);
     expect(find.textContaining('No saved skirmishes yet'), findsOneWidget);
   });
-}
-
-/// Hosting without a hotspot or sockets.
-class _FakeHost implements SkirmishHost {
-  int starts = 0;
-  int stops = 0;
-  bool announced = false;
-  final _connected = [0, 0];
-  final _presence = StreamController<List<int>>.broadcast();
-
-  void join(int player) {
-    _connected[player]++;
-    _presence.add(List.of(_connected));
-  }
-
-  @override
-  Future<HostSession> start() async {
-    starts++;
-    return HostSession(
-      network: HotspotInfo(
-        ssid: 'TestNet',
-        password: 'secret',
-        address: InternetAddress('10.42.0.1'),
-      ),
-      port: 8080,
-    );
-  }
-
-  @override
-  List<int> get connected => List.of(_connected);
-
-  @override
-  Stream<List<int>> get presence => _presence.stream;
-
-  @override
-  void announcePlaying() => announced = true;
-
-  @override
-  Future<void> stop() async => stops++;
 }

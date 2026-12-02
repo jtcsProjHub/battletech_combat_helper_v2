@@ -5,6 +5,10 @@
 // connected. Plain dart:io with no Flutter, so it can be tested with real
 // sockets.
 //
+// Transport only: it encodes and decodes the protocol messages and tags
+// each incoming one with the sender's player. What a message means, and
+// what to send back, is decided by the game session (game_session.dart).
+//
 // Every page path (/ and /player/N) gets the client's index.html. The
 // client reads its player from the URL. Other paths are the build's files.
 
@@ -17,18 +21,24 @@ import 'package:battletech_logic/battletech_logic.dart';
 
 import 'client_bundle.dart';
 
+/// The messages a player's page gets as soon as it connects.
+typedef Greeting = List<ServerMessage> Function(int player);
+
+/// A decoded message from a player's page.
+typedef PlayerMessage = ({int player, ClientMessage message});
+
 class GameServer {
   GameServer({
     required this.bundle,
-    required this.welcome,
+    required this.greeting,
     this.playerCount = 2,
   });
 
   /// The phone client's web build.
   final ClientBundle bundle;
 
-  /// The welcome message for a player, built when their page connects.
-  final WelcomeMessage Function(int player) welcome;
+  /// Sent to each page when it connects (and again when it reconnects).
+  final Greeting greeting;
   final int playerCount;
 
   HttpServer? _http;
@@ -36,7 +46,7 @@ class GameServer {
     for (var i = 0; i < playerCount; i++) <WebSocket>{},
   ];
   final _presence = StreamController<List<int>>.broadcast();
-  GamePhase _phase = GamePhase.lobby;
+  final _messages = StreamController<PlayerMessage>.broadcast();
 
   bool get isRunning => _http != null;
 
@@ -49,6 +59,9 @@ class GameServer {
   /// Emits [connected] whenever it changes.
   Stream<List<int>> get presence => _presence.stream;
 
+  /// Messages from the pages. Ones this server can't decode are dropped.
+  Stream<PlayerMessage> get messages => _messages.stream;
+
   Future<void> start(InternetAddress address, int port) async {
     if (_http != null) return;
     final http = await HttpServer.bind(address, port);
@@ -58,11 +71,20 @@ class GameServer {
     http.listen(_handle, onError: (Object e) => log('Game server error: $e'));
   }
 
-  /// Sets the phase and sends it to every page. Pages that connect later
-  /// get it after their welcome.
-  void setPhase(GamePhase phase) {
-    _phase = phase;
-    _broadcast(PhaseMessage(phase));
+  /// Sends [message] to every page of [player].
+  void send(int player, ServerMessage message) {
+    if (!_isPlayer(player)) return;
+    final text = jsonEncode(message.toJson());
+    for (final s in _sockets[player]) {
+      s.add(text);
+    }
+  }
+
+  /// Sends [message] to every page.
+  void broadcast(ServerMessage message) {
+    for (var i = 0; i < playerCount; i++) {
+      send(i, message);
+    }
   }
 
   Future<void> stop() async {
@@ -116,27 +138,34 @@ class GameServer {
     socket.pingInterval = const Duration(seconds: 5);
     _sockets[player].add(socket);
     _emit();
-    socket.add(jsonEncode(welcome(player).toJson()));
-    socket.add(jsonEncode(PhaseMessage(_phase).toJson()));
+    for (final message in greeting(player)) {
+      socket.add(jsonEncode(message.toJson()));
+    }
     void drop() {
       if (_sockets[player].remove(socket)) _emit();
     }
 
-    // Nothing comes from the pages yet; listening detects the close.
     socket.listen(
-      (_) {},
+      (data) => _receive(player, data),
       onDone: drop,
       onError: (_) => drop(),
       cancelOnError: true,
     );
   }
 
-  void _broadcast(ServerMessage message) {
-    final text = jsonEncode(message.toJson());
-    for (final sockets in _sockets) {
-      for (final s in sockets) {
-        s.add(text);
+  void _receive(int player, Object? data) {
+    if (data is! String) return;
+    try {
+      final json = jsonDecode(data);
+      if (json is! Map<String, Object?>) return;
+      final message = ClientMessage.fromJson(json);
+      if (message == null) {
+        log('Player ${player + 1} sent an unknown message: ${json['type']}');
+      } else if (!_messages.isClosed) {
+        _messages.add((player: player, message: message));
       }
+    } on Object catch (e) {
+      log('Player ${player + 1} sent a message that could not be read: $e');
     }
   }
 

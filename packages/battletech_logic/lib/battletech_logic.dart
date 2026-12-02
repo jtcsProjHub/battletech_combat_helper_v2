@@ -10,6 +10,9 @@
 /// PlayerSettings, GameplaySettings and the roll catalog go to the phones.
 library;
 
+export 'engine/game_command.dart';
+export 'engine/game_engine.dart';
+export 'engine/game_event.dart';
 export 'lance/lance.dart';
 export 'lance/pilot_data.dart';
 export 'maps/map_model.dart';

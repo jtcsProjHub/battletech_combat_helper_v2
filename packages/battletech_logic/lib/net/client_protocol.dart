@@ -1,9 +1,15 @@
 // File: lib/net/client_protocol.dart
 // What the game server and the phone clients agree on: the URL paths and
-// the JSON messages the server sends over a player's WebSocket.
+// the JSON messages sent both ways over a player's WebSocket.
 //
 // Players are numbered from 0 in code (as in Skirmish.player) and from 1
 // in URLs and on screen.
+//
+// These are wire formats only. The game server decodes a ClientMessage and
+// turns it into a command for the game engine (engine/game_command.dart);
+// the engine never sees these types.
+
+import '../settings/player_settings.dart';
 
 /// URL paths served by the game server.
 abstract final class ClientPaths {
@@ -51,6 +57,9 @@ sealed class ServerMessage {
       switch (json['type']) {
         WelcomeMessage.type => WelcomeMessage.fromJson(json),
         PhaseMessage.type => PhaseMessage.fromJson(json),
+        PlayerSettingsMessage.type => PlayerSettingsMessage.fromJson(json),
+        RosterMessage.type => RosterMessage.fromJson(json),
+        RejectedMessage.type => RejectedMessage.fromJson(json),
         _ => null,
       };
 }
@@ -98,4 +107,99 @@ class PhaseMessage extends ServerMessage {
 
   factory PhaseMessage.fromJson(Map<String, Object?> json) =>
       PhaseMessage(GamePhase.fromName(json['phase'] as String?));
+}
+
+/// Sent after the welcome, and again whenever the player's own settings
+/// change. Goes only to that player's pages.
+class PlayerSettingsMessage extends ServerMessage {
+  const PlayerSettingsMessage({required this.settings, required this.defaults});
+
+  static const type = 'playerSettings';
+
+  final PlayerSettings settings;
+
+  /// The host's defaults, for a "reset to defaults" choice.
+  final GameplaySettings defaults;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'settings': settings.toJson(),
+    'defaults': defaults.toJson(),
+  };
+
+  factory PlayerSettingsMessage.fromJson(Map<String, Object?> json) =>
+      PlayerSettingsMessage(
+        settings: PlayerSettings.fromJson(json['settings']),
+        defaults: GameplaySettings.fromJson(json['defaults']),
+      );
+}
+
+/// What to call each player, by player number. Sent after the welcome and
+/// to every page whenever a name changes.
+class RosterMessage extends ServerMessage {
+  const RosterMessage(this.names);
+
+  static const type = 'roster';
+
+  final List<String> names;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'names': names};
+
+  factory RosterMessage.fromJson(Map<String, Object?> json) => RosterMessage([
+    for (final n in json['names'] is List ? json['names'] as List : const [])
+      if (n is String) n,
+  ]);
+}
+
+/// The server refused the page's last request, with a reason to show.
+class RejectedMessage extends ServerMessage {
+  const RejectedMessage(this.reason);
+
+  static const type = 'rejected';
+
+  final String reason;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'reason': reason};
+
+  factory RejectedMessage.fromJson(Map<String, Object?> json) =>
+      RejectedMessage(json['reason'] as String? ?? '');
+}
+
+/// A message from a player's page to the server: a JSON object with a
+/// `type` field. The server knows which player sent it from the socket, so
+/// messages never name their player.
+sealed class ClientMessage {
+  const ClientMessage();
+
+  Map<String, Object?> toJson();
+
+  /// Null for a message type this server does not know.
+  static ClientMessage? fromJson(Map<String, Object?> json) =>
+      switch (json['type']) {
+        UpdatePlayerSettings.type => UpdatePlayerSettings.fromJson(json),
+        _ => null,
+      };
+}
+
+/// The player's whole settings as they want them. A blank name clears it
+/// (the lance name stands in). The server answers with a
+/// PlayerSettingsMessage, or a RejectedMessage.
+class UpdatePlayerSettings extends ClientMessage {
+  const UpdatePlayerSettings(this.settings);
+
+  static const type = 'updatePlayerSettings';
+
+  final PlayerSettings settings;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'settings': settings.toJson(),
+  };
+
+  factory UpdatePlayerSettings.fromJson(Map<String, Object?> json) =>
+      UpdatePlayerSettings(PlayerSettings.fromJson(json['settings']));
 }

@@ -1,8 +1,9 @@
 // File: lib/skirmish/skirmish.dart
 // Game state for one skirmish: its name, the two players with their lances,
 // the map, the turn, and the game log. Unlike the precon classes this state
-// is mutable, because play changes it constantly. Screens change a field
-// and then call setState (and save through the repository).
+// is mutable, because play changes it constantly. During setup the setup
+// screens change it directly. Once it is confirmed, only the game engine
+// (engine/game_engine.dart) changes it.
 //
 // The lances and the map are copies taken when they are picked, so later
 // edits to a precon or a saved map never change a game in progress. While

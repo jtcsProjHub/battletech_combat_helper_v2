@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app_theme.dart';
 import '../lance_repository.dart';
 import '../maps/map_repository.dart';
+import '../server/game_session.dart';
 import '../settings/settings_repository.dart';
 import '../skirmish/skirmish_repository.dart';
 import '../widgets/hud.dart';
@@ -54,12 +55,13 @@ class _LoadSkirmishScreenState extends ConsumerState<LoadSkirmishScreen> {
     } else {
       // The host reads the hotspot settings when play opens.
       await ref.read(appSettingsProvider.future);
+      await ref.read(gameSessionProvider.notifier).open(s);
     }
     if (!mounted) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => s.isActive
-            ? SkirmishPlayScreen(skirmish: s)
+            ? const SkirmishPlayScreen()
             : SkirmishSetupScreen(skirmish: s),
       ),
     );

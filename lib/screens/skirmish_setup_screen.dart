@@ -17,6 +17,7 @@ import '../lance_repository.dart';
 import '../lance_totals.dart';
 import '../maps/map_repository.dart';
 import '../mech_library_loader.dart';
+import '../server/game_session.dart';
 import '../settings/settings_repository.dart';
 import '../widgets/hud.dart';
 import '../widgets/lance_roster_detail.dart';
@@ -260,8 +261,11 @@ class _SkirmishSetupScreenState extends ConsumerState<SkirmishSetupScreen>
     final error = await saveSkirmish();
     if (error != null) _snack('Could not save the skirmish: $error');
     if (!mounted) return;
+    // From here the game session owns the skirmish.
+    await ref.read(gameSessionProvider.notifier).open(_s);
+    if (!mounted) return;
     await Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => SkirmishPlayScreen(skirmish: _s)),
+      MaterialPageRoute(builder: (_) => const SkirmishPlayScreen()),
     );
   }
 

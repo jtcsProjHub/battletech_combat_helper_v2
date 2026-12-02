@@ -1,7 +1,8 @@
 // File: lib/player_connection.dart
-// The page's WebSocket to the game server. Keeps the latest welcome and
-// phase, and reconnects after a drop (phones sleep and wander off the
-// hotspot).
+// The page's WebSocket to the game server. Keeps the latest of what the
+// server sent (welcome, phase, this player's settings, the roster), sends
+// the player's requests, and reconnects after a drop (phones sleep and
+// wander off the hotspot).
 //
 // PlayerSocket does the transport; playerConnectionProvider owns one per
 // player and exposes PlayerConnectionState to the screens.
@@ -54,6 +55,10 @@ class PlayerConnectionState {
     this.status = ConnectionStatus.connecting,
     this.welcome,
     this.phase,
+    this.settings,
+    this.defaults,
+    this.roster = const [],
+    this.rejection,
   });
 
   final ConnectionStatus status;
@@ -63,14 +68,34 @@ class PlayerConnectionState {
 
   final GamePhase? phase;
 
+  /// This player's settings as the server has them.
+  final PlayerSettings? settings;
+
+  /// The host's defaults, for resetting [settings].
+  final GameplaySettings? defaults;
+
+  /// What to call each player, by player number.
+  final List<String> roster;
+
+  /// Why the server refused the last request; cleared by the next one.
+  final String? rejection;
+
   PlayerConnectionState copyWith({
     ConnectionStatus? status,
     WelcomeMessage? welcome,
     GamePhase? phase,
+    PlayerSettings? settings,
+    GameplaySettings? defaults,
+    List<String>? roster,
+    String? Function()? rejection,
   }) => PlayerConnectionState(
     status: status ?? this.status,
     welcome: welcome ?? this.welcome,
     phase: phase ?? this.phase,
+    settings: settings ?? this.settings,
+    defaults: defaults ?? this.defaults,
+    roster: roster ?? this.roster,
+    rejection: rejection == null ? this.rejection : rejection(),
   );
 }
 
@@ -80,9 +105,18 @@ class PlayerConnection extends Notifier<PlayerConnectionState> {
   /// From 0.
   final int player;
 
+  late PlayerSocket _socket;
+
+  /// Asks the server for these settings. It answers with the settings it
+  /// keeps, or a rejection. False when not connected; nothing was sent.
+  bool updateSettings(PlayerSettings settings) {
+    state = state.copyWith(rejection: () => null);
+    return _socket.send(UpdatePlayerSettings(settings));
+  }
+
   @override
   PlayerConnectionState build() {
-    final socket = PlayerSocket(
+    final socket = _socket = PlayerSocket(
       ref.watch(clientTargetProvider).socketUrl(player),
       connect: ref.watch(socketConnectorProvider),
       retryDelay: ref.watch(reconnectDelayProvider),
@@ -92,6 +126,12 @@ class PlayerConnection extends Notifier<PlayerConnectionState> {
       onMessage: (message) => state = switch (message) {
         WelcomeMessage m => state.copyWith(welcome: m),
         PhaseMessage m => state.copyWith(phase: m.phase),
+        PlayerSettingsMessage m => state.copyWith(
+          settings: m.settings,
+          defaults: m.defaults,
+        ),
+        RosterMessage m => state.copyWith(roster: m.names),
+        RejectedMessage m => state.copyWith(rejection: () => m.reason),
       },
     );
     ref.onDispose(socket.close);
@@ -144,6 +184,14 @@ class PlayerSocket {
       onError: (Object _) => _dropped(),
       cancelOnError: true,
     );
+  }
+
+  /// Sends [message]. False when not connected; nothing was sent.
+  bool send(ClientMessage message) {
+    final channel = _channel;
+    if (_closed || channel == null) return false;
+    channel.sink.add(jsonEncode(message.toJson()));
+    return true;
   }
 
   void _receive(dynamic data) {

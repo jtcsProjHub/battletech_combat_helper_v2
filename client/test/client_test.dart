@@ -98,6 +98,44 @@ void main() {
       expect(connection().status, ConnectionStatus.connected);
     });
 
+    test('keeps settings and roster, and sends setting updates', () async {
+      await pumpEventQueue();
+      final sent = <Object?>[];
+      opened.single.foreign.stream.listen(sent.add);
+
+      send(
+        opened.single,
+        PlayerSettingsMessage(
+          settings: PlayerSettings(name: 'Bob'),
+          defaults: const GameplaySettings(),
+        ),
+      );
+      send(opened.single, const RosterMessage(['Alpha', 'Bob']));
+      await pumpEventQueue();
+      expect(connection().settings?.name, 'Bob');
+      expect(connection().defaults, const GameplaySettings());
+      expect(connection().roster, ['Alpha', 'Bob']);
+
+      final connectionNotifier = container.read(
+        playerConnectionProvider(1).notifier,
+      );
+      expect(
+        connectionNotifier.updateSettings(PlayerSettings(name: 'B')),
+        isTrue,
+      );
+      await pumpEventQueue();
+      final decoded = ClientMessage.fromJson(
+        jsonDecode(sent.single as String) as Map<String, Object?>,
+      );
+      expect((decoded as UpdatePlayerSettings).settings.name, 'B');
+
+      send(opened.single, const RejectedMessage('Names are fixed.'));
+      await pumpEventQueue();
+      expect(connection().rejection, 'Names are fixed.');
+      connectionNotifier.updateSettings(PlayerSettings(name: 'Bob'));
+      expect(connection().rejection, isNull);
+    });
+
     test('ignores messages it cannot read', () async {
       await pumpEventQueue();
       opened.single.foreign.sink

@@ -25,11 +25,14 @@ void main() {
 
     server = GameServer(
       bundle: ClientBundle(web),
-      welcome: (player) => WelcomeMessage(
-        player: player,
-        skirmishName: 'Test Skirmish',
-        lanceName: player == 0 ? 'Alpha' : 'Bravo',
-      ),
+      greeting: (player) => [
+        WelcomeMessage(
+          player: player,
+          skirmishName: 'Test Skirmish',
+          lanceName: player == 0 ? 'Alpha' : 'Bravo',
+        ),
+        const PhaseMessage(GamePhase.lobby),
+      ],
     );
     await server.start(InternetAddress.loopbackIPv4, 0);
     client = HttpClient();
@@ -88,7 +91,7 @@ void main() {
   });
 
   test(
-    'a page socket gets its welcome and phase, and counts as joined',
+    'a page socket gets its greeting and broadcasts, and counts as joined',
     () async {
       final presence = <List<int>>[];
       final sub = server.presence.listen(presence.add);
@@ -109,7 +112,7 @@ void main() {
       expect((first[1] as PhaseMessage).phase, GamePhase.lobby);
       expect(server.connected, [0, 1]);
 
-      server.setPhase(GamePhase.playing);
+      server.broadcast(const PhaseMessage(GamePhase.playing));
       expect(((await messages.first) as PhaseMessage).phase, GamePhase.playing);
 
       await socket.close();
@@ -122,6 +125,40 @@ void main() {
       await sub.cancel();
     },
   );
+
+  test('decodes page messages and tags them with the sender', () async {
+    final received = server.messages.first;
+    final socket = await connect(1);
+    socket.add('not json');
+    socket.add(jsonEncode({'type': 'later'}));
+    socket.add(
+      jsonEncode(UpdatePlayerSettings(PlayerSettings(name: 'Bob')).toJson()),
+    );
+    final m = await received.timeout(const Duration(seconds: 2));
+    expect(m.player, 1);
+    expect((m.message as UpdatePlayerSettings).settings.name, 'Bob');
+    await socket.close();
+  });
+
+  test('send reaches only that player\'s pages', () async {
+    Stream<ServerMessage> decoded(WebSocket s) => s
+        .map(
+          (m) => ServerMessage.fromJson(
+            jsonDecode(m as String) as Map<String, Object?>,
+          )!,
+        )
+        .skip(2) // the greeting
+        .asBroadcastStream();
+    final p1 = decoded(await connect(0));
+    final p2 = decoded(await connect(1));
+    final p2Got = p2.first;
+
+    server.send(1, const RejectedMessage('No.'));
+    server.broadcast(const RosterMessage(['A', 'B']));
+
+    expect(((await p2Got) as RejectedMessage).reason, 'No.');
+    expect(await p1.first, isA<RosterMessage>());
+  });
 
   test('stop closes the player sockets', () async {
     final socket = await connect(0);

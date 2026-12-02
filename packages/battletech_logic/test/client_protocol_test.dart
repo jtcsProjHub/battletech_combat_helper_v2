@@ -36,4 +36,35 @@ void main() {
     final phase = ServerMessage.fromJson({'type': 'phase', 'phase': 'new'});
     expect((phase as PhaseMessage).phase, isNull);
   });
+
+  test('settings, roster and rejection messages round-trip', () {
+    final rolls = const RollPreferences().withChecked('heat', checked: false);
+    final settings = ServerMessage.fromJson(
+      PlayerSettingsMessage(
+        settings: PlayerSettings(name: 'Alice', rolls: rolls),
+        defaults: const GameplaySettings(),
+      ).toJson(),
+    );
+    settings as PlayerSettingsMessage;
+    expect(settings.settings, PlayerSettings(name: 'Alice', rolls: rolls));
+    expect(settings.defaults, const GameplaySettings());
+
+    final roster = ServerMessage.fromJson(
+      const RosterMessage(['Alice', 'Bravo']).toJson(),
+    );
+    expect((roster as RosterMessage).names, ['Alice', 'Bravo']);
+
+    final rejected = ServerMessage.fromJson(
+      const RejectedMessage('No.').toJson(),
+    );
+    expect((rejected as RejectedMessage).reason, 'No.');
+  });
+
+  test('client messages round-trip, and unknown ones are tolerated', () {
+    final update = ClientMessage.fromJson(
+      UpdatePlayerSettings(PlayerSettings(name: 'Bob')).toJson(),
+    );
+    expect((update as UpdatePlayerSettings).settings.name, 'Bob');
+    expect(ClientMessage.fromJson({'type': 'later'}), isNull);
+  });
 }
