@@ -1,0 +1,79 @@
+{
+  "architecture": {
+    "layers": [
+      {
+        "id": "view",
+        "label": "View",
+        "description": "Host display and phone client UI: screens, widgets, painters, theme and routes.",
+        "icon": "layer-view",
+        "folders": [
+          "lib/screens/**",
+          "lib/widgets/**",
+          "lib/main.dart",
+          "lib/app_routes.dart",
+          "lib/app_theme.dart",
+          "lib/maps/hex_layout.dart",
+          "client/lib/screens/**",
+          "client/lib/main.dart",
+          "client/lib/client_theme.dart"
+        ]
+      },
+      {
+        "id": "state",
+        "label": "State",
+        "description": "Session and editing state for one screen or connection: drafts, map editor, player connection.",
+        "icon": "layer-state",
+        "folders": [
+          "lib/lance_draft.dart",
+          "lib/maps/hex_selection.dart",
+          "lib/maps/map_sheet_draft.dart",
+          "lib/maps/map_editor_controller.dart",
+          "client/lib/player_connection.dart"
+        ]
+      },
+      {
+        "id": "service",
+        "label": "Game Server",
+        "description": "Controller side: game session, hosting, hotspot, transport, repositories and their persistence notifiers.",
+        "icon": "layer-service",
+        "folders": [
+          "lib/server/**",
+          "lib/**/*_repository.dart",
+          "lib/mech_library_loader.dart",
+          "client/lib/client_target.dart"
+        ]
+      },
+      {
+        "id": "model",
+        "label": "Model",
+        "description": "Pure Dart: battletech_logic (models, settings, protocol, engine) and the rules helpers still in lib/.",
+        "icon": "layer-model",
+        "folders": [
+          "packages/battletech_logic/**",
+          "lib/ammo_rules.dart",
+          "lib/bv_rules.dart",
+          "lib/lance_totals.dart",
+          "lib/mech_columns.dart",
+          "lib/mech_gear.dart",
+          "lib/mech_labels.dart",
+          "lib/mech_list_query.dart",
+          "lib/variant_options.dart",
+          "lib/history/**"
+        ]
+      },
+      {
+        "id": "utility",
+        "label": "Other",
+        "description": "Outside the rules: the map extractor prototype, its bridge, and tests.",
+        "icon": "layer-utility",
+        "neutral": true,
+        "folders": [
+          "MapExtractorPrototype/**",
+          "lib/maps/extractor_bridge.dart",
+          "**/test/**"
+        ]
+      }
+    ],
+    "rules": { "mode": "order" }
+  }
+}

@@ -1,4 +1,5 @@
 {
+    "satori.analysis.engine": "auto",
     "satori.analysis.exclude": [
         "**/*.g.dart",
         "**/*.freezed.dart",
@@ -9,6 +10,5 @@
         "**/*.reflectable.dart",
         "**/generated/**",
         "**/.dart_tool/**",
-        "**/lib/maps"
     ]
 }

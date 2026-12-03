@@ -53,3 +53,4 @@ app.*.map.json
 /scripts/*.pdf
 /scripts/*.json
 docs/*
+CLAUDE.md
