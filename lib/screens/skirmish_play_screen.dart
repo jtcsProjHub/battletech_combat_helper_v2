@@ -196,13 +196,28 @@ class _SkirmishPlayScreenState extends ConsumerState<SkirmishPlayScreen> {
   Widget _buildJoin(GameSessionState game, HostSession session) {
     final s = game.skirmish;
     final devices = game.connected;
-    final joined = devices.where((n) => n > 0).length;
-    Widget player(int i) => PlayerJoinPanel(
-      label: 'Player ${i + 1}',
-      lanceName: s.player(i).lance?.name,
-      url: session.playerUrl(i),
-      devices: devices[i],
-    );
+    final engine = game.engine;
+    final lobby = engine.lobby;
+    final ready = lobby.where((p) => p == LobbyProgress.ready).length;
+    // A player's column turns into their pilot card once their page has
+    // opened, and stays one if the phone drops.
+    Widget player(int i) => devices[i] == 0 && lobby[i] == null
+        ? PlayerJoinPanel(
+            label: 'Player ${i + 1}',
+            lanceName: s.player(i).lance?.name,
+            url: session.playerUrl(i),
+            devices: devices[i],
+          )
+        : PlayerLobbyPanel(
+            label: 'Player ${i + 1}',
+            callSign: engine.displayName(i),
+            lanceName: s.player(i).lance?.name,
+            progress: lobby[i],
+            rolls: describeRolls(engine.settings.players[i].rolls),
+            url: session.playerUrl(i),
+            devices: devices[i],
+          );
+    final inLobby = game.phase == GamePhase.lobby;
     return SkirmishScaffold(
       eyebrow: 'Skirmish · Join the game',
       name: s.name,
@@ -220,14 +235,18 @@ class _SkirmishPlayScreenState extends ConsumerState<SkirmishPlayScreen> {
         (label: 'PLAYER 2', child: player(1)),
       ],
       bottomBar: SkirmishBottomBar(
-        status: '$joined of ${devices.length} players joined.',
+        status: inLobby
+            ? '$ready of ${devices.length} players ready.'
+            : 'The game is on. Players can rejoin from here.',
         children: [
           OutlinedButton(onPressed: _quit, child: const Text('QUIT')),
           FilledButton(
             onPressed: () => _startNow(game.phase),
-            child: Text(
-              game.phase == GamePhase.lobby ? 'START NOW!' : 'BACK TO GAME',
-            ),
+            child: Text(switch (game.phase) {
+              GamePhase.lobby when engine.allReady => 'START NOW!',
+              GamePhase.lobby => 'START ANYWAY',
+              GamePhase.playing => 'BACK TO GAME',
+            }),
           ),
         ],
       ),

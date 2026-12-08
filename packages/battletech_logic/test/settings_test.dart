@@ -204,4 +204,21 @@ void main() {
       expect(d.isValid, isTrue);
     });
   });
+
+  test('describeRolls sums up who rolls what', () {
+    expect(describeRolls(RollPreferences.automated), 'All by app');
+    expect(
+      describeRolls(RollPreferences({for (final g in rollCatalog) g.id})),
+      'All by hand',
+    );
+    final some = RollPreferences.automated
+        .withChecked('movement.skid', checked: false)
+        .withChecked('falls', checked: false);
+    expect(describeRolls(some), 'By hand: Movement, Falls');
+    final many = RollPreferences({'initiative', 'movement', 'weapons', 'heat'});
+    expect(
+      describeRolls(many),
+      'By hand: Initiative, Movement, Weapon attacks +1 more',
+    );
+  });
 }

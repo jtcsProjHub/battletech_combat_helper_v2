@@ -67,4 +67,41 @@ void main() {
     expect((update as UpdatePlayerSettings).settings.name, 'Bob');
     expect(ClientMessage.fromJson({'type': 'later'}), isNull);
   });
+
+  test('lobby progress and lance units round-trip; unknowns are tolerated', () {
+    const welcome = WelcomeMessage(
+      player: 0,
+      skirmishName: 'Test',
+      units: [
+        UnitSummary(name: 'Griffin GRF-1N', tons: 55, gunnery: 3, piloting: 4),
+        UnitSummary(name: 'unknown-id', gunnery: 4, piloting: 5),
+      ],
+    );
+    final units =
+        (ServerMessage.fromJson(welcome.toJson()) as WelcomeMessage).units;
+    expect(units.map((u) => (u.name, u.tons, u.gunnery, u.piloting)), [
+      ('Griffin GRF-1N', 55, 3, 4),
+      ('unknown-id', null, 4, 5),
+    ]);
+    // Older servers send no units.
+    expect(
+      (ServerMessage.fromJson({'type': 'welcome'}) as WelcomeMessage).units,
+      isEmpty,
+    );
+
+    final lobby = ServerMessage.fromJson(
+      const LobbyMessage([LobbyProgress.ready, null]).toJson(),
+    );
+    expect((lobby as LobbyMessage).progress, [LobbyProgress.ready, null]);
+    final newer = ServerMessage.fromJson({
+      'type': 'lobby',
+      'progress': ['later', 'dice'],
+    });
+    expect((newer as LobbyMessage).progress, [null, LobbyProgress.dice]);
+
+    final update = ClientMessage.fromJson(
+      const UpdateLobbyProgress(LobbyProgress.review).toJson(),
+    );
+    expect((update as UpdateLobbyProgress).progress, LobbyProgress.review);
+  });
 }

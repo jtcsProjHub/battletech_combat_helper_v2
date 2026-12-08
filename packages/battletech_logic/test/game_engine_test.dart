@@ -113,4 +113,44 @@ void main() {
       expect(engine.settings.players[0].name, 'Alice');
     });
   });
+
+  group('lobby progress', () {
+    test('starts empty; each change is an event; ready needs everyone', () {
+      expect(engine.lobby, [null, null]);
+      expect(engine.allReady, isFalse);
+
+      final events = accepted(
+        engine.apply(const ChangeLobbyProgress(1, LobbyProgress.dice)),
+      );
+      expect(events.single, isA<LobbyProgressChanged>());
+      expect(engine.lobby, [null, LobbyProgress.dice]);
+      expect(
+        accepted(
+          engine.apply(const ChangeLobbyProgress(1, LobbyProgress.dice)),
+        ),
+        isEmpty,
+      );
+
+      engine.apply(const ChangeLobbyProgress(0, LobbyProgress.ready));
+      expect(engine.allReady, isFalse);
+      engine.apply(const ChangeLobbyProgress(1, LobbyProgress.ready));
+      expect(engine.allReady, isTrue);
+    });
+
+    test('refused for unknown players and once the game starts', () {
+      expect(
+        rejected(
+          engine.apply(const ChangeLobbyProgress(2, LobbyProgress.ready)),
+        ),
+        contains('no player 3'),
+      );
+      engine.apply(const StartGame());
+      expect(
+        rejected(
+          engine.apply(const ChangeLobbyProgress(0, LobbyProgress.ready)),
+        ),
+        contains('already'),
+      );
+    });
+  });
 }

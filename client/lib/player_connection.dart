@@ -1,8 +1,8 @@
 // File: lib/player_connection.dart
 // The page's WebSocket to the game server. Keeps the latest of what the
-// server sent (welcome, phase, this player's settings, the roster), sends
-// the player's requests, and reconnects after a drop (phones sleep and
-// wander off the hotspot).
+// server sent (welcome, phase, this player's settings, the roster, the
+// lobby), sends the player's requests, and reconnects after a drop
+// (phones sleep and wander off the hotspot).
 //
 // PlayerSocket does the transport; playerConnectionProvider owns one per
 // player and exposes PlayerConnectionState to the screens.
@@ -58,6 +58,7 @@ class PlayerConnectionState {
     this.settings,
     this.defaults,
     this.roster = const [],
+    this.lobby,
     this.rejection,
   });
 
@@ -77,6 +78,10 @@ class PlayerConnectionState {
   /// What to call each player, by player number.
   final List<String> roster;
 
+  /// Every player's setup progress, by player number. Null until the
+  /// server sends it after (re)connecting.
+  final List<LobbyProgress?>? lobby;
+
   /// Why the server refused the last request; cleared by the next one.
   final String? rejection;
 
@@ -87,6 +92,7 @@ class PlayerConnectionState {
     PlayerSettings? settings,
     GameplaySettings? defaults,
     List<String>? roster,
+    List<LobbyProgress?>? Function()? lobby,
     String? Function()? rejection,
   }) => PlayerConnectionState(
     status: status ?? this.status,
@@ -95,6 +101,7 @@ class PlayerConnectionState {
     settings: settings ?? this.settings,
     defaults: defaults ?? this.defaults,
     roster: roster ?? this.roster,
+    lobby: lobby == null ? this.lobby : lobby(),
     rejection: rejection == null ? this.rejection : rejection(),
   );
 }
@@ -114,6 +121,13 @@ class PlayerConnection extends Notifier<PlayerConnectionState> {
     return _socket.send(UpdatePlayerSettings(settings));
   }
 
+  /// Tells the server which setup step the player is on, or that they are
+  /// ready. False when not connected; nothing was sent.
+  bool updateLobbyProgress(LobbyProgress progress) {
+    state = state.copyWith(rejection: () => null);
+    return _socket.send(UpdateLobbyProgress(progress));
+  }
+
   @override
   PlayerConnectionState build() {
     final socket = _socket = PlayerSocket(
@@ -121,7 +135,13 @@ class PlayerConnection extends Notifier<PlayerConnectionState> {
       connect: ref.watch(socketConnectorProvider),
       retryDelay: ref.watch(reconnectDelayProvider),
       onStatus: (status) {
-        if (state.status != status) state = state.copyWith(status: status);
+        if (state.status == status) return;
+        // The server sends the lobby again after a reconnect; until then
+        // the old one may be stale.
+        state = state.copyWith(
+          status: status,
+          lobby: status == ConnectionStatus.connected ? null : () => null,
+        );
       },
       onMessage: (message) => state = switch (message) {
         WelcomeMessage m => state.copyWith(welcome: m),
@@ -132,6 +152,7 @@ class PlayerConnection extends Notifier<PlayerConnectionState> {
         ),
         RosterMessage m => state.copyWith(roster: m.names),
         RejectedMessage m => state.copyWith(rejection: () => m.reason),
+        LobbyMessage m => state.copyWith(lobby: () => m.progress),
       },
     );
     ref.onDispose(socket.close);

@@ -1,6 +1,7 @@
 // File: lib/screens/player_screen.dart
-// A player's page. Placeholder: shows whose page it is, the lance, the
-// connection, and the game phase. The player controls come later.
+// A player's page. Until the game starts it is the lobby (LobbyScreen: the
+// setup steps). After that, a placeholder: whose page it is, the lance,
+// the connection, and the game phase. The player controls come later.
 
 import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../client_theme.dart';
 import '../player_connection.dart';
+import 'lobby_screen.dart';
 
 class PlayerScreen extends ConsumerWidget {
   const PlayerScreen({super.key, required this.player});
@@ -18,6 +20,9 @@ class PlayerScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final connection = ref.watch(playerConnectionProvider(player));
+    if (connection.phase != GamePhase.playing) {
+      return LobbyScreen(player: player);
+    }
     final welcome = connection.welcome;
     return Scaffold(
       body: SafeArea(

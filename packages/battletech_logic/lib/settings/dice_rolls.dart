@@ -304,3 +304,26 @@ class RollPreferences {
   @override
   int get hashCode => Object.hashAllUnordered(unchecked);
 }
+
+/// A short line saying who rolls what under [preferences], for the host's
+/// display and the player's page: "All by app", "All by hand", or the
+/// groups with any roll made by hand, e.g. "By hand: Movement, Falls".
+String describeRolls(RollPreferences preferences, {int maxGroups = 3}) {
+  final byHand = [
+    for (final g in rollCatalog)
+      if (g.selfAndDescendants
+          .skip(1)
+          .any((o) => !preferences.isAutomated(o.id)))
+        g,
+  ];
+  if (byHand.isEmpty) return 'All by app';
+  final allByHand = rollCatalog.every(
+    (g) => g.selfAndDescendants
+        .skip(1)
+        .every((o) => !preferences.isAutomated(o.id)),
+  );
+  if (allByHand) return 'All by hand';
+  final names = [for (final g in byHand.take(maxGroups)) g.label];
+  final more = byHand.length - names.length;
+  return 'By hand: ${names.join(', ')}${more > 0 ? ' +$more more' : ''}';
+}

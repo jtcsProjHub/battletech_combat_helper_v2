@@ -171,8 +171,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('PLAYER 2'), findsOneWidget);
-    expect(find.text('Connecting…'), findsOneWidget);
+    // The lobby shows until the game has started.
+    expect(find.text('COMBAT HELPER · PLAYER 2'), findsOneWidget);
 
     await tester.runAsync(() async {
       await pumpEventQueue();
@@ -189,9 +189,149 @@ void main() {
     });
     await tester.pump();
 
+    expect(find.text('PLAYER 2'), findsOneWidget);
     expect(find.text('Connected'), findsOneWidget);
     expect(find.text('NIGHT RAID'), findsOneWidget);
     expect(find.text('Bravo'), findsOneWidget);
     expect(find.text('The game has started.'), findsOneWidget);
+  });
+
+  group('lobby', () {
+    late List<StreamChannelController<dynamic>> opened;
+    late ProviderContainer container;
+    late List<ClientMessage> sent;
+
+    Future<void> pumpLobby(WidgetTester tester) async {
+      opened = [];
+      sent = [];
+      container = containerFor(opened);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: buildClientTheme(),
+            home: const PlayerScreen(player: 1),
+          ),
+        ),
+      );
+    }
+
+    /// The server greets the page, as GameSession does.
+    Future<void> greet(
+      WidgetTester tester, {
+      List<LobbyProgress?> lobby = const [null, null],
+    }) async {
+      await tester.runAsync(() async {
+        await pumpEventQueue();
+        opened.single.foreign.stream.listen(
+          (data) => sent.add(
+            ClientMessage.fromJson(
+              jsonDecode(data as String) as Map<String, Object?>,
+            )!,
+          ),
+        );
+        for (final m in <ServerMessage>[
+          const WelcomeMessage(
+            player: 1,
+            skirmishName: 'Night Raid',
+            lanceName: 'Bravo',
+            units: [
+              UnitSummary(
+                name: 'Griffin GRF-1N',
+                tons: 55,
+                gunnery: 3,
+                piloting: 4,
+              ),
+            ],
+          ),
+          const PhaseMessage(GamePhase.lobby),
+          PlayerSettingsMessage(
+            settings: PlayerSettings(),
+            defaults: const GameplaySettings(),
+          ),
+          const RosterMessage(['Alpha', 'Bravo']),
+          LobbyMessage(lobby),
+        ]) {
+          send(opened.single, m);
+        }
+        await pumpEventQueue();
+      });
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> flush(WidgetTester tester) async {
+      await tester.runAsync(pumpEventQueue);
+      await tester.pumpAndSettle();
+    }
+
+    List<LobbyProgress?> progressSent() => [
+      for (final m in sent)
+        if (m is UpdateLobbyProgress) m.progress,
+    ];
+
+    testWidgets('walks call sign, dice and ready, telling the server', (
+      tester,
+    ) async {
+      await pumpLobby(tester);
+      await greet(tester);
+      expect(find.text('NIGHT RAID · PLAYER 2'), findsOneWidget);
+      expect(find.text('WHAT DO WE CALL YOU?'), findsOneWidget);
+      expect(find.text('Griffin GRF-1N'), findsOneWidget);
+      expect(progressSent(), [LobbyProgress.callSign]);
+
+      await tester.enterText(find.byType(TextField), 'Kade');
+      await tester.tap(find.text('NEXT'));
+      await flush(tester);
+      expect(find.text('WHO ROLLS THE DICE?'), findsOneWidget);
+      expect(
+        sent.whereType<UpdatePlayerSettings>().single.settings.name,
+        'Kade',
+      );
+
+      // Groups open to their rolls; unchecking one is a per-roll choice.
+      expect(find.text('Skidding'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('open-movement')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Skidding'));
+      await tester.pumpAndSettle();
+      expect(find.text('4 of 5 by app'), findsOneWidget);
+
+      await tester.tap(find.text('NEXT'));
+      await flush(tester);
+      expect(find.text('READY FOR DROP?'), findsOneWidget);
+      expect(find.text('By hand: Movement'), findsOneWidget);
+      expect(find.text('Alpha'), findsOneWidget);
+      expect(
+        sent.whereType<UpdatePlayerSettings>().last.settings.rolls.isAutomated(
+          'movement.skid',
+        ),
+        isFalse,
+      );
+
+      await tester.tap(find.text("I'M READY"));
+      await flush(tester);
+      expect(find.text('Waiting for the host to start the game.'), findsOne);
+      await tester.tap(find.text('NOT READY YET'));
+      await flush(tester);
+      expect(progressSent(), [
+        LobbyProgress.callSign,
+        LobbyProgress.dice,
+        LobbyProgress.review,
+        LobbyProgress.ready,
+        LobbyProgress.review,
+      ]);
+    });
+
+    testWidgets('a reloaded page picks up the step the server has', (
+      tester,
+    ) async {
+      await pumpLobby(tester);
+      await greet(tester, lobby: const [null, LobbyProgress.ready]);
+      expect(find.text('NOT READY YET'), findsOneWidget);
+      expect(progressSent(), isEmpty);
+    });
   });
 }

@@ -12,10 +12,11 @@
 // stays outside the engine; the engine starts at confirm.
 //
 // The phase is the protocol's placeholder GamePhase and is not saved, so a
-// reopened skirmish starts in the lobby again. The real phases and their
+// reopened skirmish starts in the lobby again. Lobby progress (each
+// player's setup step on their phone) is not saved either. The real phases and their
 // saving come with the turn sequence.
 
-import '../net/client_protocol.dart' show GamePhase;
+import '../net/client_protocol.dart' show GamePhase, LobbyProgress;
 import '../settings/skirmish_settings.dart';
 import '../skirmish/skirmish.dart';
 import 'game_command.dart';
@@ -52,6 +53,7 @@ class GameEngine {
         'must be confirmed, with settings',
       );
     }
+    _lobby = List.filled(playerCount, null);
   }
 
   /// Longest player name, in characters.
@@ -62,6 +64,15 @@ class GameEngine {
 
   GamePhase _phase = GamePhase.lobby;
   GamePhase get phase => _phase;
+
+  late final List<LobbyProgress?> _lobby;
+
+  /// Each player's setup progress, by player number; null for a player who
+  /// has not started.
+  List<LobbyProgress?> get lobby => List.unmodifiable(_lobby);
+
+  /// True when every player said they are ready.
+  bool get allReady => _lobby.every((p) => p == LobbyProgress.ready);
 
   SkirmishSettings get settings => skirmish.settings!;
 
@@ -77,6 +88,7 @@ class GameEngine {
     RenameSkirmish c => _rename(c),
     StartGame() => _start(),
     ChangePlayerSettings c => _changeSettings(c),
+    ChangeLobbyProgress c => _changeLobby(c),
   };
 
   CommandResult _rename(RenameSkirmish c) {
@@ -115,5 +127,17 @@ class GameEngine {
     if (next == current) return const Accepted([]);
     settings.players[c.player] = next;
     return Accepted([PlayerSettingsChanged(c.player, next)]);
+  }
+
+  CommandResult _changeLobby(ChangeLobbyProgress c) {
+    if (c.player < 0 || c.player >= playerCount) {
+      return Rejected('There is no player ${c.player + 1}.');
+    }
+    if (_phase != GamePhase.lobby) {
+      return const Rejected('The game has already started.');
+    }
+    if (_lobby[c.player] == c.progress) return const Accepted([]);
+    _lobby[c.player] = c.progress;
+    return Accepted([LobbyProgressChanged(c.player, c.progress)]);
   }
 }

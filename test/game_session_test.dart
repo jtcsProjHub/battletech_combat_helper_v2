@@ -83,8 +83,10 @@ void main() {
       PhaseMessage,
       PlayerSettingsMessage,
       RosterMessage,
+      LobbyMessage,
     ]);
     expect((greeting[0] as WelcomeMessage).lanceName, 'Bravo');
+    expect((greeting[4] as LobbyMessage).progress, [null, null]);
     expect((greeting[3] as RosterMessage).names, ['Alpha', 'Bravo']);
   });
 
@@ -122,6 +124,33 @@ void main() {
     );
     expect(game().skirmish.settings!.players[0].name, isNull);
   });
+
+  test(
+    'setup progress goes to every page and is refused after the start',
+    () async {
+      host.receive(1, const UpdateLobbyProgress(LobbyProgress.ready));
+      await pumpEventQueue();
+      expect(game().engine.lobby, [null, LobbyProgress.ready]);
+      final (to, lobby) = host.sent.single;
+      expect(to, isNull);
+      expect((lobby as LobbyMessage).progress, [null, LobbyProgress.ready]);
+
+      // A step this server does not know.
+      host.sent.clear();
+      host.receive(0, const UpdateLobbyProgress(null));
+      await pumpEventQueue();
+      expect(host.sent.single.$1, 0);
+      expect(host.sent.single.$2, isA<RejectedMessage>());
+
+      session().apply(const StartGame());
+      host.sent.clear();
+      host.receive(0, const UpdateLobbyProgress(LobbyProgress.ready));
+      await pumpEventQueue();
+      expect(host.sent.map((s) => s.$1), [0, 0]);
+      expect(host.sent[0].$2, isA<RejectedMessage>());
+      expect(host.sent[1].$2, isA<LobbyMessage>());
+    },
+  );
 
   test('starting broadcasts the phase and locks names', () async {
     expect(session().apply(const StartGame()), isA<Accepted>());
