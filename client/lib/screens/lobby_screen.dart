@@ -804,7 +804,8 @@ class _RollRow extends StatelessWidget {
     return InkWell(
       onTap: enabled ? () => onChanged(!checked) : null,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(depth * 22.0, 4, 12, 4),
+        // Indented under the group's own check, one step per level.
+        padding: EdgeInsets.fromLTRB(28 + depth * 28.0, 4, 12, 4),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

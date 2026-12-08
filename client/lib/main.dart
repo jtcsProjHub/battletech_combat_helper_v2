@@ -2,6 +2,7 @@
 // Phone client for Combat Helper. The desktop app serves this web build
 // over its hotspot at /player/N; the page connects back to the server's
 // WebSocket for that player. Build it with scripts/build_client.sh.
+// The first tap asks the browser for fullscreen (see fullscreen.dart).
 
 import 'package:battletech_logic/battletech_logic.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:web/web.dart' as web;
 
 import 'client_theme.dart';
+import 'fullscreen.dart';
 import 'player_connection.dart';
 import 'screens/player_screen.dart';
 import 'screens/seat_picker_screen.dart';
@@ -34,6 +36,12 @@ class ClientApp extends ConsumerWidget {
       title: 'Combat Helper',
       debugShowCheckedModeBanner: false,
       theme: buildClientTheme(),
+      // Fullscreen needs a tap; ask on every tap until the page has it.
+      builder: (context, child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerUp: (_) => requestFullscreen(),
+        child: child,
+      ),
       home: player == null
           ? SeatPickerScreen(playerCount: 2, onPick: _pick)
           : PlayerScreen(player: player),
