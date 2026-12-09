@@ -834,7 +834,7 @@ class _RollRow extends StatelessWidget {
                       Text(
                         detail,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           height: 1.35,
                           color: enabled
                               ? ClientColors.textDim

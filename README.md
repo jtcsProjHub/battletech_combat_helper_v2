@@ -53,6 +53,21 @@ Build the phone client before you start a game with `scripts/build_client.sh`. T
 `client/build/web`, and the desktop app serves it from there. Rebuild it after any change in `client/` or the shared package.
 The build uses `--no-web-resources-cdn` because phones on the hotspot have no internet access.
 
+From the repository root:
+
+```bash
+# Rebuild the phone client after changing client/ or packages/battletech_logic/
+scripts/build_client.sh
+
+# Same thing, done by hand
+cd client
+flutter pub get
+flutter build web --release --no-web-resources-cdn --base-href /
+```
+
+The script passes any extra arguments on to `flutter build web`, for example `scripts/build_client.sh --source-maps`.
+A desktop app that is already running serves the new build when the phone reloads the page. You don't need to restart the app.
+
 Starting a game turns on the NetworkManager hotspot profile `BattleTech-Hotspot`. The client is served on port 8080, so that
 port must be open in the firewall (`sudo ufw allow 8080/tcp`).
 
