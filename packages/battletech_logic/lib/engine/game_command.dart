@@ -7,6 +7,7 @@
 // Only the commands the app needs so far. Gameplay commands (movement,
 // attacks, roll results) come with the engine's turn sequence.
 
+import '../net/client_protocol.dart' show LobbyProgress;
 import '../settings/player_settings.dart';
 
 sealed class GameCommand {
@@ -33,4 +34,14 @@ class ChangePlayerSettings extends GameCommand {
   /// From 0.
   final int player;
   final PlayerSettings settings;
+}
+
+/// From a player: the setup step they are on, or that they are ready.
+/// Only while the game is in the lobby.
+class ChangeLobbyProgress extends GameCommand {
+  const ChangeLobbyProgress(this.player, this.progress);
+
+  /// From 0.
+  final int player;
+  final LobbyProgress progress;
 }

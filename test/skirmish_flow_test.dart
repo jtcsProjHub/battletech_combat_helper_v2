@@ -130,11 +130,29 @@ void main() {
     expect(find.text('SKIRMISH · JOIN THE GAME'), findsOneWidget);
     expect(find.text('Network: TestNet'), findsOneWidget);
     expect(find.text('http://10.42.0.1:8080/player/2'), findsOneWidget);
-    expect(find.text('0 of 2 players joined.'), findsOneWidget);
+    expect(find.text('0 of 2 players ready.'), findsOneWidget);
+    expect(find.text('START ANYWAY'), findsOneWidget);
+
+    // A player's column turns into their pilot card once their page opens.
     host.join(0);
+    host.receive(0, const UpdateLobbyProgress(LobbyProgress.dice));
     await tester.pumpAndSettle();
-    expect(find.text('Player 1 joined'), findsOneWidget);
-    expect(find.text('1 of 2 players joined.'), findsOneWidget);
+    expect(find.text('SETTING UP'), findsOneWidget);
+    expect(find.text('Page open on 1 phone'), findsOneWidget);
+    expect(find.text('http://10.42.0.1:8080/player/1'), findsNothing);
+
+    host.receive(0, const UpdateLobbyProgress(LobbyProgress.ready));
+    await tester.pumpAndSettle();
+    // The chip and the progress bar's last label.
+    expect(find.text('SETTING UP'), findsNothing);
+    expect(find.text('READY'), findsNWidgets(2));
+    expect(find.text('Dice: All by app'), findsOneWidget);
+    expect(find.text('1 of 2 players ready.'), findsOneWidget);
+
+    host.join(1);
+    host.receive(1, const UpdateLobbyProgress(LobbyProgress.ready));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2 players ready.'), findsOneWidget);
 
     await tapText(tester, 'START NOW!');
     expect(host.announced, isTrue);

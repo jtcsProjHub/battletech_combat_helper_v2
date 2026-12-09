@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../mech_library_loader.dart';
 import '../settings/settings_repository.dart';
 import '../skirmish/skirmish_repository.dart';
 import 'game_server.dart';
@@ -171,10 +172,35 @@ class GameSession extends Notifier<GameSessionState?> {
         player: player,
         skirmishName: engine.skirmish.name,
         lanceName: engine.skirmish.player(player).lance?.name,
+        units: _units(engine.skirmish.player(player)),
       ),
       PhaseMessage(engine.phase),
       _settingsMessage(engine, player),
       _roster(engine),
+      LobbyMessage(engine.lobby),
+    ];
+  }
+
+  /// The player's lance for their page. Without the mech library (still
+  /// loading, or failed) the units go by their mech ids, without tonnage.
+  List<UnitSummary> _units(SkirmishPlayer p) {
+    if (p.units.isEmpty) return const [];
+    final library = ref.read(mechLibraryProvider).value;
+    return [
+      for (final u in p.units)
+        if (library?.byId(u.mechId) case final mech?)
+          UnitSummary(
+            name: '${mech.name} ${mech.variant}',
+            tons: mech.tonnage.round(),
+            gunnery: u.pilot.gunnery,
+            piloting: u.pilot.piloting,
+          )
+        else
+          UnitSummary(
+            name: u.mechId,
+            gunnery: u.pilot.gunnery,
+            piloting: u.pilot.piloting,
+          ),
     ];
   }
 
@@ -185,12 +211,29 @@ class GameSession extends Notifier<GameSessionState?> {
         m.player,
         settings,
       ),
+      UpdateLobbyProgress(:final progress?) => ChangeLobbyProgress(
+        m.player,
+        progress,
+      ),
+      UpdateLobbyProgress(progress: null) => null,
     };
+    if (command == null) {
+      _host?.send(
+        m.player,
+        const RejectedMessage('This page is newer than the game server.'),
+      );
+      return;
+    }
     if (apply(command) case Rejected(:final reason)) {
       _host?.send(m.player, RejectedMessage(reason));
       // So the page can drop the change it showed.
       if (state?.engine case final engine?) {
-        _host?.send(m.player, _settingsMessage(engine, m.player));
+        _host?.send(
+          m.player,
+          command is ChangeLobbyProgress
+              ? LobbyMessage(engine.lobby)
+              : _settingsMessage(engine, m.player),
+        );
       }
     }
   }
@@ -209,6 +252,8 @@ class GameSession extends Notifier<GameSessionState?> {
       case PlayerSettingsChanged(:final player):
         host.send(player, _settingsMessage(engine, player));
         host.broadcast(_roster(engine));
+      case LobbyProgressChanged():
+        host.broadcast(LobbyMessage(engine.lobby));
     }
   }
 

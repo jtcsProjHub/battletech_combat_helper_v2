@@ -45,6 +45,61 @@ enum GamePhase {
       values.where((p) => p.name == name).firstOrNull;
 }
 
+/// How far a player has got through the setup steps on their phone while
+/// the game is in the lobby: choose a call sign, then dice, then look it
+/// over and say they are ready. Unknown names decode as null.
+enum LobbyProgress {
+  /// On the call sign step.
+  callSign,
+
+  /// On the dice step.
+  dice,
+
+  /// On the last step, not ready yet.
+  review,
+
+  /// Ready for the host to start.
+  ready;
+
+  static LobbyProgress? fromName(String? name) =>
+      values.where((p) => p.name == name).firstOrNull;
+}
+
+/// One unit of a player's lance, as their page lists it.
+class UnitSummary {
+  const UnitSummary({
+    required this.name,
+    this.tons,
+    required this.gunnery,
+    required this.piloting,
+  });
+
+  /// The 'Mech's name and variant, e.g. "Griffin GRF-1N".
+  final String name;
+
+  /// Null when the server could not look the 'Mech up.
+  final int? tons;
+  final int gunnery;
+  final int piloting;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    if (tons != null) 'tons': tons,
+    'gunnery': gunnery,
+    'piloting': piloting,
+  };
+
+  factory UnitSummary.fromJson(Object? json) {
+    final m = json is Map ? json : const {};
+    return UnitSummary(
+      name: m['name'] as String? ?? '',
+      tons: (m['tons'] as num?)?.toInt(),
+      gunnery: (m['gunnery'] as num?)?.toInt() ?? 0,
+      piloting: (m['piloting'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 /// A message from the server to a player's page: a JSON object with a
 /// `type` field.
 sealed class ServerMessage {
@@ -60,6 +115,7 @@ sealed class ServerMessage {
         PlayerSettingsMessage.type => PlayerSettingsMessage.fromJson(json),
         RosterMessage.type => RosterMessage.fromJson(json),
         RejectedMessage.type => RejectedMessage.fromJson(json),
+        LobbyMessage.type => LobbyMessage.fromJson(json),
         _ => null,
       };
 }
@@ -70,6 +126,7 @@ class WelcomeMessage extends ServerMessage {
     required this.player,
     required this.skirmishName,
     this.lanceName,
+    this.units = const [],
   });
 
   static const type = 'welcome';
@@ -78,18 +135,26 @@ class WelcomeMessage extends ServerMessage {
   final String skirmishName;
   final String? lanceName;
 
+  /// The player's lance, in order.
+  final List<UnitSummary> units;
+
   @override
   Map<String, Object?> toJson() => {
     'type': type,
     'player': player,
     'skirmishName': skirmishName,
     'lanceName': lanceName,
+    'units': [for (final u in units) u.toJson()],
   };
 
   factory WelcomeMessage.fromJson(Map<String, Object?> json) => WelcomeMessage(
     player: (json['player'] as num?)?.toInt() ?? 0,
     skirmishName: json['skirmishName'] as String? ?? '',
     lanceName: json['lanceName'] as String?,
+    units: [
+      for (final u in json['units'] is List ? json['units'] as List : const [])
+        UnitSummary.fromJson(u),
+    ],
   );
 }
 
@@ -168,6 +233,29 @@ class RejectedMessage extends ServerMessage {
       RejectedMessage(json['reason'] as String? ?? '');
 }
 
+/// Every player's setup progress, by player number; null for a player
+/// who has not started. Sent after the welcome and to every page whenever
+/// someone's progress changes, while the game is in the lobby.
+class LobbyMessage extends ServerMessage {
+  const LobbyMessage(this.progress);
+
+  static const type = 'lobby';
+
+  final List<LobbyProgress?> progress;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'progress': [for (final p in progress) p?.name],
+  };
+
+  factory LobbyMessage.fromJson(Map<String, Object?> json) => LobbyMessage([
+    for (final p
+        in json['progress'] is List ? json['progress'] as List : const [])
+      LobbyProgress.fromName(p is String ? p : null),
+  ]);
+}
+
 /// A message from a player's page to the server: a JSON object with a
 /// `type` field. The server knows which player sent it from the socket, so
 /// messages never name their player.
@@ -180,6 +268,7 @@ sealed class ClientMessage {
   static ClientMessage? fromJson(Map<String, Object?> json) =>
       switch (json['type']) {
         UpdatePlayerSettings.type => UpdatePlayerSettings.fromJson(json),
+        UpdateLobbyProgress.type => UpdateLobbyProgress.fromJson(json),
         _ => null,
       };
 }
@@ -202,4 +291,21 @@ class UpdatePlayerSettings extends ClientMessage {
 
   factory UpdatePlayerSettings.fromJson(Map<String, Object?> json) =>
       UpdatePlayerSettings(PlayerSettings.fromJson(json['settings']));
+}
+
+/// The setup step the player is on, or that they are ready. The server
+/// answers with a LobbyMessage to every page, or a RejectedMessage.
+class UpdateLobbyProgress extends ClientMessage {
+  const UpdateLobbyProgress(this.progress);
+
+  static const type = 'updateLobbyProgress';
+
+  /// Null when this server does not know the step the page sent.
+  final LobbyProgress? progress;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'progress': progress?.name};
+
+  factory UpdateLobbyProgress.fromJson(Map<String, Object?> json) =>
+      UpdateLobbyProgress(LobbyProgress.fromName(json['progress'] as String?));
 }
